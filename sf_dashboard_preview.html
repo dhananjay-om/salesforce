@@ -1,0 +1,2919 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>TVS Motor — Shopify to Salesforce</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/css/bootstrap.min.css" rel="stylesheet">
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap-icons@1.11.0/font/bootstrap-icons.css" rel="stylesheet">
+    <link href="https://cdn.datatables.net/2.0.8/css/dataTables.bootstrap5.min.css" rel="stylesheet">
+    <style>
+        :root {
+            --tvs-navy:   #183883;   /* TVS primary navy */
+            --tvs-red:    #E62D38;   /* TVS accent red   */
+            --tvs-blue:   #183883;   /* alias */
+            --tvs-dark:   #0d1f4a;   /* deep navy for sidebar */
+            --success:    #1db97a;
+            --warning:    #f7b731;
+            --danger:     #E62D38;
+            --pending:    #4a6fa5;
+            --sidebar-bg: #0d1f4a;
+            --sidebar-width: 240px;
+        }
+
+        /* ── Login screen ── */
+        #loginScreen {
+            position: fixed;
+            inset: 0;
+            background: linear-gradient(145deg, #0d1f4a 0%, #183883 55%, #1a1a2e 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            z-index: 9999;
+        }
+
+        .login-card {
+            background: #fff;
+            border-radius: 16px;
+            padding: 40px 36px 32px;
+            width: 100%;
+            max-width: 400px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.25);
+        }
+
+        .login-logo {
+            text-align: center;
+            margin-bottom: 28px;
+        }
+
+        .login-logo .tvs-logo-wrap {
+            background: #fff;
+            border-radius: 12px;
+            padding: 12px 20px;
+            display: inline-block;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 16px rgba(0,0,0,0.12);
+        }
+
+        .login-logo .tvs-logo-wrap img { height: 32px; display: block; }
+        .login-logo h5 { font-weight: 700; color: #1a202c; margin: 0 0 4px; font-size: 1.1rem; }
+        .login-logo p  { color: #718096; font-size: 0.82rem; margin: 0; }
+
+        .login-card .form-label { font-weight: 600; font-size: 0.85rem; color: #2d3748; }
+
+        .login-card .form-control {
+            border-radius: 8px;
+            border: 1.5px solid #e2e8f0;
+            padding: 10px 14px;
+            font-size: 0.9rem;
+            transition: border-color 0.2s, box-shadow 0.2s;
+        }
+
+        .login-card .form-control:focus {
+            border-color: #183883;
+            box-shadow: 0 0 0 3px rgba(24,56,131,0.15);
+        }
+
+        .input-icon-wrap { position: relative; }
+        .input-icon-wrap i {
+            position: absolute;
+            right: 12px;
+            top: 50%;
+            transform: translateY(-50%);
+            color: #a0aec0;
+            cursor: pointer;
+            font-size: 1rem;
+        }
+
+        .btn-login {
+            background: linear-gradient(135deg, #183883, #E62D38);
+            border: none;
+            border-radius: 8px;
+            color: #fff;
+            font-weight: 600;
+            font-size: 0.95rem;
+            padding: 11px;
+            width: 100%;
+            transition: opacity 0.2s, transform 0.15s;
+        }
+
+        .btn-login:hover  { opacity: 0.92; color: #fff; transform: translateY(-1px); }
+        .btn-login:active { transform: translateY(0); }
+
+        #loginError {
+            display: none;
+            background: #fef2f2;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            border-radius: 8px;
+            padding: 9px 14px;
+            font-size: 0.83rem;
+            margin-bottom: 16px;
+        }
+
+        .login-hint {
+            text-align: center;
+            margin-top: 20px;
+            font-size: 0.78rem;
+            color: #a0aec0;
+        }
+
+        /* ── Log viewer modal ── */
+        .log-modal .modal-content {
+            border-radius: 14px;
+            border: none;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.22);
+        }
+
+        .log-modal .modal-header {
+            background: linear-gradient(135deg, #0d1f4a, #183883);
+            color: #fff;
+            border-radius: 14px 14px 0 0;
+            border: none;
+            padding: 16px 20px;
+        }
+
+        .log-modal .modal-header .btn-close { filter: invert(1); opacity: 0.7; }
+
+        .log-modal .modal-title { font-size: 0.95rem; font-weight: 700; display: flex; align-items: center; gap: 8px; }
+
+        .log-modal .modal-header .cust-meta {
+            font-size: 0.75rem;
+            color: #a0aec0;
+            margin-top: 2px;
+        }
+
+        .log-tabs .nav-link {
+            font-size: 0.82rem;
+            font-weight: 600;
+            color: #718096;
+            border: none;
+            padding: 8px 18px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .log-tabs .nav-link.active {
+            color: #183883;
+            background: #fff;
+            border-bottom: 2px solid #E62D38;
+        }
+
+        .log-tabs .nav-link .tab-badge {
+            display: inline-block;
+            width: 7px; height: 7px;
+            border-radius: 50%;
+            margin-left: 5px;
+            vertical-align: middle;
+        }
+
+        .log-pane {
+            background: #1a202c;
+            border-radius: 0 0 8px 8px;
+            padding: 16px;
+            min-height: 220px;
+            max-height: 340px;
+            overflow-y: auto;
+            font-family: 'Fira Code', 'Consolas', monospace;
+            font-size: 0.78rem;
+            line-height: 1.7;
+        }
+
+        .log-pane .json-key   { color: #f7b731; }
+        .log-pane .json-str   { color: #68d391; }
+        .log-pane .json-num   { color: #76e4f7; }
+        .log-pane .json-bool  { color: #fc8181; }
+        .log-pane .json-null  { color: #a0aec0; font-style: italic; }
+        .log-pane .log-time   { color: #a0aec0; }
+        .log-pane .log-error  { color: #fc8181; }
+        .log-pane .log-info   { color: #68d391; }
+        .log-pane .log-warn   { color: #f7b731; }
+
+        .status-pill {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 700;
+        }
+
+        .status-pill.ok   { background: #d1fae5; color: #059669; }
+        .status-pill.err  { background: #fde8e8; color: #e63946; }
+        .status-pill.warn { background: #fff3cd; color: #856404; }
+
+        * { box-sizing: border-box; }
+
+        body {
+            margin: 0;
+            font-family: 'Segoe UI', system-ui, -apple-system, sans-serif;
+            background: linear-gradient(160deg, #0d1f4a 0%, #183883 60%, #0d1f4a 100%);
+            min-height: 100vh;
+        }
+
+        /* ── Sidebar ── */
+        .sidebar {
+            width: var(--sidebar-width);
+            min-height: 100vh;
+            background: var(--sidebar-bg);
+            display: flex;
+            flex-direction: column;
+            position: fixed;
+            top: 0;
+            left: 0;
+            z-index: 1050;
+        }
+
+        .sidebar-brand {
+            padding: 18px 18px 16px;
+            color: #fff;
+            display: flex;
+            align-items: flex-start;
+            gap: 0;
+            border-bottom: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-nav {
+            flex: 1;
+            padding: 12px 0;
+        }
+
+        .sidebar-nav a {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 12px 20px;
+            color: #a0aec0;
+            text-decoration: none;
+            font-size: 0.88rem;
+            font-weight: 500;
+            transition: all 0.2s;
+            border-left: 3px solid transparent;
+        }
+
+        .sidebar-nav a i {
+            font-size: 1.05rem;
+            width: 20px;
+            text-align: center;
+        }
+
+        .sidebar-nav a:hover {
+            color: #fff;
+            background: rgba(255,255,255,0.07);
+        }
+
+        .sidebar-nav a.active {
+            color: #fff;
+            border-left-color: #E62D38;
+            background: rgba(230,45,56,0.18);
+        }
+
+        .sidebar-footer {
+            padding: 16px 20px;
+            border-top: 1px solid rgba(255,255,255,0.1);
+        }
+
+        .sidebar-footer a {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            color: #fc8181;
+            font-size: 0.88rem;
+            font-weight: 500;
+            text-decoration: none;
+            transition: color 0.2s;
+        }
+
+        .sidebar-footer a:hover { color: #feb2b2; }
+        .sidebar-footer a i { font-size: 1.05rem; }
+
+        /* ── Main area ── */
+        .main-wrapper {
+            margin-left: var(--sidebar-width);
+            min-height: 100vh;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .top-bar {
+            padding: 14px 24px;
+            display: flex;
+            justify-content: flex-end;
+            align-items: center;
+        }
+
+        .top-bar .welcome-btn {
+            background: #fff;
+            color: #183883;
+            border: none;
+            border-radius: 8px;
+            padding: 8px 18px;
+            font-size: 0.85rem;
+            font-weight: 600;
+            display: flex;
+            align-items: center;
+            gap: 7px;
+            cursor: default;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+        }
+
+        .top-bar .welcome-btn i { color: #E62D38; }
+
+        /* ── Content container ── */
+        .content-area {
+            padding: 0 24px 32px;
+        }
+
+        /* ── Auto-refresh ── */
+        .auto-refresh-badge {
+            background: rgba(255,255,255,0.15);
+            border: 1px solid rgba(255,255,255,0.3);
+            padding: 4px 12px;
+            border-radius: 20px;
+            font-size: 0.8rem;
+            color: #fff;
+        }
+
+        .auto-refresh-badge .dot {
+            width: 8px;
+            height: 8px;
+            background: #E62D38;
+            border-radius: 50%;
+            display: inline-block;
+            animation: pulse 2s infinite;
+        }
+
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.3; }
+        }
+
+        /* ── Stat cards ── */
+        .stat-card {
+            border: none;
+            border-radius: 12px;
+            padding: 20px;
+            background: #fff;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.06);
+            border-left: 4px solid transparent;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .stat-card:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 4px 12px rgba(0,0,0,0.15);
+        }
+
+        .stat-card.success { border-left-color: var(--success); }
+        .stat-card.pending { border-left-color: var(--warning); }
+        .stat-card.failed  { border-left-color: var(--danger); }
+        .stat-card.total   { border-left-color: var(--tvs-blue); }
+
+        .stat-card .stat-icon {
+            width: 48px;
+            height: 48px;
+            border-radius: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 1.3rem;
+        }
+
+        .stat-card.success .stat-icon { background: rgba(46,196,182,0.12); color: var(--success); }
+        .stat-card.pending .stat-icon { background: rgba(247,183,49,0.12); color: var(--warning); }
+        .stat-card.failed  .stat-icon { background: rgba(230,57,70,0.12);  color: var(--danger); }
+        .stat-card.total   .stat-icon { background: rgba(26,58,92,0.12);   color: var(--tvs-blue); }
+
+        .stat-card .stat-number {
+            font-size: 1.8rem;
+            font-weight: 700;
+            line-height: 1;
+            margin: 8px 0 4px;
+        }
+
+        .stat-card .stat-label {
+            font-size: 0.8rem;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            color: #888;
+            font-weight: 600;
+        }
+
+        .stat-card .stat-change { font-size: 0.75rem; margin-top: 4px; }
+        .stat-card .stat-change.up   { color: var(--success); }
+        .stat-card .stat-change.down { color: var(--danger); }
+
+        /* ── Section cards ── */
+        .card-section {
+            background: #fff;
+            border-radius: 12px;
+            box-shadow: 0 1px 4px rgba(0,0,0,0.08);
+            padding: 20px;
+            margin-bottom: 24px;
+        }
+
+        .card-section .section-title {
+            font-size: 1rem;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 16px;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .card-section .section-title i { color: var(--tvs-navy); }
+
+        /* ── Retry badges ── */
+        .retry-badge {
+            display: inline-flex;
+            align-items: center;
+            gap: 4px;
+            padding: 3px 10px;
+            border-radius: 20px;
+            font-size: 0.75rem;
+            font-weight: 600;
+        }
+
+        .retry-badge.dead     { background: #fde8e8; color: #e63946; }
+        .retry-badge.retrying { background: #fff3cd; color: #856404; }
+        .retry-badge.new      { background: #e8f4f8; color: #1a3a5c; }
+
+        .error-text {
+            font-size: 0.8rem;
+            color: #666;
+            max-width: 200px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        /* ── Pipeline ── */
+        .pipeline-container {
+            display: flex;
+            align-items: center;
+            gap: 0;
+            margin: 20px 0;
+        }
+
+        .pipeline-stage {
+            flex: 1;
+            text-align: center;
+            padding: 16px 8px;
+            position: relative;
+            background: #f8f9fa;
+            border: 2px solid #e0e0e0;
+            transition: all 0.3s;
+        }
+
+        .pipeline-stage:first-child { border-radius: 12px 0 0 12px; }
+        .pipeline-stage:last-child  { border-radius: 0 12px 12px 0; }
+
+        .pipeline-stage .stage-count { font-size: 1.5rem; font-weight: 700; }
+        .pipeline-stage .stage-label { font-size: 0.7rem; text-transform: uppercase; letter-spacing: 0.5px; color: #666; margin-top: 4px; }
+
+        .pipeline-stage.s0 { background: #eef2ff; border-color: #c7d2fe; }
+        .pipeline-stage.s0 .stage-count { color: #4f46e5; }
+        .pipeline-stage.s1 { background: #fef3c7; border-color: #fde68a; }
+        .pipeline-stage.s1 .stage-count { color: #d97706; }
+        .pipeline-stage.s2 { background: #dbeafe; border-color: #93c5fd; }
+        .pipeline-stage.s2 .stage-count { color: #2563eb; }
+        .pipeline-stage.s3 { background: #fce7f3; border-color: #f9a8d4; }
+        .pipeline-stage.s3 .stage-count { color: #db2777; }
+        .pipeline-stage.s4 { background: #d1fae5; border-color: #6ee7b7; }
+        .pipeline-stage.s4 .stage-count { color: #059669; }
+
+        .pipeline-arrow {
+            width: 0; height: 0;
+            border-top: 14px solid transparent;
+            border-bottom: 14px solid transparent;
+            border-left: 14px solid #ccc;
+            flex-shrink: 0;
+            margin: 0 -1px;
+            z-index: 2;
+        }
+
+        /* ── Refund bar ── */
+        .refund-bar {
+            height: 36px;
+            border-radius: 8px;
+            overflow: hidden;
+            display: flex;
+            margin: 12px 0;
+        }
+
+        .refund-bar .segment {
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 0.75rem;
+            font-weight: 600;
+            color: #fff;
+        }
+
+        .refund-bar .confirmed { background: var(--success); }
+        .refund-bar .awaited   { background: var(--warning); }
+        .refund-bar .r-failed  { background: var(--danger); }
+        .refund-bar .declined  { background: #6c757d; }
+
+        .refund-legend { display: flex; gap: 20px; flex-wrap: wrap; }
+        .refund-legend span { display: flex; align-items: center; gap: 6px; font-size: 0.8rem; color: #555; }
+        .refund-legend .dot { width: 10px; height: 10px; border-radius: 3px; }
+
+        /* ── Tabs ── */
+        .nav-tabs .nav-link {
+            border: none;
+            color: #666;
+            font-weight: 500;
+            padding: 10px 20px;
+            border-radius: 8px 8px 0 0;
+        }
+
+        .nav-tabs .nav-link.active {
+            color: var(--tvs-navy);
+            background: #fff;
+            font-weight: 600;
+            border-bottom: 2px solid var(--tvs-red);
+        }
+
+        /* ── Checkout stats ── */
+        .checkout-stats {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            padding: 16px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            margin-bottom: 12px;
+        }
+
+        .checkout-stats .cs-num   { font-size: 1.3rem; font-weight: 700; }
+        .checkout-stats .cs-label { font-size: 0.75rem; color: #888; text-transform: uppercase; }
+        .checkout-arrow { color: #ccc; font-size: 1.2rem; }
+
+        /* ── Topic rows ── */
+        .topic-row {
+            display: flex;
+            align-items: center;
+            padding: 10px 0;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .topic-row:last-child { border: none; }
+        .topic-dot  { width: 10px; height: 10px; border-radius: 50%; margin-right: 10px; flex-shrink: 0; }
+        .topic-name { flex: 1; font-size: 0.85rem; font-weight: 500; }
+        .topic-count { font-weight: 700; font-size: 0.9rem; margin-left: 8px; }
+        .topic-bar-bg { width: 120px; height: 6px; background: #eee; border-radius: 3px; overflow: hidden; margin-left: 12px; }
+        .topic-bar-fill { height: 100%; border-radius: 3px; }
+
+        /* ── Misc ── */
+        .last-updated { font-size: 0.75rem; color: rgba(255,255,255,0.6); }
+
+        .table thead th {
+            background: #f8f9fb;
+            font-size: 0.78rem;
+            text-transform: uppercase;
+            letter-spacing: 0.3px;
+            color: #555;
+            border-bottom: 2px solid #e9ecef;
+        }
+
+        .table td { vertical-align: middle; font-size: 0.85rem; }
+
+        .btn-retry { font-size: 0.7rem; padding: 2px 10px; border-radius: 20px; }
+
+        .recovery-rate {
+            background: linear-gradient(135deg, #183883 0%, #E62D38 100%);
+            color: #fff;
+            border-radius: 12px;
+            padding: 20px;
+            text-align: center;
+        }
+
+        .recovery-rate .rate-num   { font-size: 2.5rem; font-weight: 700; }
+        .recovery-rate .rate-label { font-size: 0.8rem; opacity: 0.85; }
+
+        @media (max-width: 768px) {
+            .sidebar { transform: translateX(-100%); }
+            .main-wrapper { margin-left: 0; }
+            .stat-card .stat-number { font-size: 1.4rem; }
+            .pipeline-container { flex-direction: column; }
+            .pipeline-arrow { display: none; }
+            .pipeline-stage { border-radius: 8px !important; margin-bottom: 8px; }
+        }
+
+        /* ── Toast notifications ── */
+        #toastContainer {
+            position: fixed;
+            bottom: 24px;
+            right: 24px;
+            z-index: 9998;
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+            min-width: 300px;
+            max-width: 380px;
+        }
+
+        .tvs-toast {
+            background: #fff;
+            border-radius: 10px;
+            border-left: 4px solid #183883;
+            padding: 12px 14px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            box-shadow: 0 8px 24px rgba(0,0,0,0.14);
+            animation: slideInRight 0.3s ease;
+        }
+
+        @keyframes slideInRight {
+            from { transform: translateX(120%); opacity: 0; }
+            to   { transform: translateX(0);    opacity: 1; }
+        }
+
+        /* ── Sidebar notification badge ── */
+        .nav-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            background: #E62D38;
+            color: #fff;
+            font-size: 0.62rem;
+            font-weight: 700;
+            min-width: 18px;
+            height: 18px;
+            border-radius: 9px;
+            padding: 0 5px;
+            margin-left: auto;
+            flex-shrink: 0;
+        }
+
+        /* ── Role badge ── */
+        .role-chip {
+            display: inline-flex;
+            align-items: center;
+            gap: 5px;
+            font-size: 0.72rem;
+            font-weight: 700;
+            padding: 2px 8px;
+            border-radius: 20px;
+            margin-left: 6px;
+        }
+
+        .role-chip.admin  { background: rgba(230,45,56,0.12); color: #E62D38; }
+        .role-chip.viewer { background: rgba(74,111,165,0.15); color: #4a6fa5; }
+
+        /* ── Session warning modal ── */
+        .session-modal .modal-content {
+            border-radius: 14px;
+            border: none;
+            box-shadow: 0 24px 64px rgba(0,0,0,0.2);
+        }
+
+        .session-modal .modal-header {
+            background: linear-gradient(135deg, #0d1f4a, #183883);
+            color: #fff;
+            border-radius: 14px 14px 0 0;
+            border: none;
+        }
+
+        .countdown-ring {
+            width: 72px;
+            height: 72px;
+            border-radius: 50%;
+            background: conic-gradient(#E62D38 0%, #fde8e8 0%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin: 0 auto 12px;
+            position: relative;
+        }
+
+        .countdown-ring::after {
+            content: '';
+            position: absolute;
+            width: 54px;
+            height: 54px;
+            border-radius: 50%;
+            background: #fff;
+        }
+
+        .countdown-ring span {
+            position: relative;
+            z-index: 1;
+            font-size: 1.4rem;
+            font-weight: 700;
+            color: #E62D38;
+        }
+
+        /* ── Activity log page ── */
+        .al-action-chip {
+            display: inline-block;
+            padding: 2px 9px;
+            border-radius: 20px;
+            font-size: 0.72rem;
+            font-weight: 600;
+        }
+
+        .al-login    { background: #d1fae5; color: #059669; }
+        .al-logout   { background: #fde8e8; color: #E62D38; }
+        .al-repush   { background: #fff3cd; color: #856404; }
+        .al-export   { background: #dbeafe; color: #2563eb; }
+        .al-nav      { background: #f3f4f6; color: #6b7280; }
+        .al-filter   { background: #ede9fe; color: #6d28d9; }
+        .al-view     { background: #e0f2fe; color: #0369a1; }
+        .al-timeout  { background: #fde8e8; color: #E62D38; }
+        .al-default  { background: #f3f4f6; color: #374151; }
+    </style>
+</head>
+<body>
+
+    <!-- ── Login Screen ── -->
+    <div id="loginScreen">
+        <div class="login-card">
+            <div class="login-logo">
+                <div class="tvs-logo-wrap">
+                    <img src="https://shop.tvsmotor.com/cdn/shop/files/TVSLogo-hr_76515cfd-c937-4057-9b77-709d55df759c.svg?v=1722314758&width=130%202x"
+                         alt="TVS Motor">
+                </div>
+                <h5>Shopify to Salesforce</h5>
+                <p>TVS Motor E-Commerce &mdash; Admin Sign In</p>
+            </div>
+
+            <div id="loginError"><i class="bi bi-exclamation-circle me-1"></i> <span id="loginErrorMsg">Invalid username or password.</span></div>
+
+            <form id="loginForm" novalidate>
+                <div class="mb-3">
+                    <label class="form-label">Username</label>
+                    <div class="input-icon-wrap">
+                        <input type="text" id="loginUser" class="form-control" placeholder="Enter username" autofocus>
+                        <i class="bi bi-person"></i>
+                    </div>
+                </div>
+                <div class="mb-4">
+                    <label class="form-label">Password</label>
+                    <div class="input-icon-wrap">
+                        <input type="password" id="loginPass" class="form-control" placeholder="Enter password">
+                        <i class="bi bi-eye-slash" id="togglePass"></i>
+                    </div>
+                </div>
+                <button type="submit" class="btn-login">
+                    <i class="bi bi-box-arrow-in-right me-2"></i>Sign In
+                </button>
+            </form>
+
+            <div class="login-hint">
+                <strong>admin</strong> / <strong>admin@123</strong> &nbsp;&mdash;&nbsp; Full Access<br>
+                <strong>viewer</strong> / <strong>viewer@123</strong> &nbsp;&mdash;&nbsp; Read Only
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Sidebar ── -->
+    <aside class="sidebar">
+        <div class="sidebar-brand" style="flex-direction:column;align-items:flex-start;gap:0;">
+            <div style="background:#fff;border-radius:8px;padding:7px 12px;margin-bottom:10px;display:inline-block;">
+                <img src="https://shop.tvsmotor.com/cdn/shop/files/TVSLogo-hr_76515cfd-c937-4057-9b77-709d55df759c.svg?v=1722314758&width=130%202x"
+                     alt="TVS Motor" style="height:24px;display:block;">
+            </div>
+            <div style="font-size:0.78rem;font-weight:700;color:#fff;line-height:1.3;letter-spacing:0.2px;">Shopify to Salesforce</div>
+            <div style="font-size:0.67rem;color:#7a9fd4;margin-top:2px;line-height:1.3;">Real-time monitoring</div>
+        </div>
+
+        <nav class="sidebar-nav">
+            <a href="#" class="active" data-page="page-order-dashboard">
+                <i class="bi bi-clipboard-data"></i> Order Dashboard
+            </a>
+            <a href="#" data-page="page-customer-creation">
+                <i class="bi bi-person-plus"></i> Customer Creation
+                <span class="nav-badge" id="badge-customer">15</span>
+            </a>
+            <a href="#" data-page="page-order-tracking">
+                <i class="bi bi-truck"></i> Order Tracking Status
+                <span class="nav-badge" id="badge-tracking">28</span>
+            </a>
+            <a href="#" data-page="">
+                <i class="bi bi-box-seam"></i> Back in Stock Status
+            </a>
+            <a href="#" data-page="">
+                <i class="bi bi-cart-x"></i> Abandoned Checkout
+            </a>
+            <a href="#" data-page="page-activity-log" style="margin-top:8px;border-top:1px solid rgba(255,255,255,0.07);padding-top:16px;">
+                <i class="bi bi-journal-text"></i> Activity Log
+            </a>
+        </nav>
+
+        <div class="sidebar-footer">
+            <a href="#" onclick="doLogout(); return false;">
+                <i class="bi bi-box-arrow-left"></i> Logout
+            </a>
+        </div>
+    </aside>
+
+    <!-- ── Main wrapper ── -->
+    <div class="main-wrapper">
+
+        <!-- Top bar -->
+        <div class="top-bar">
+            <span class="last-updated me-3">Last updated: <span id="lastUpdated">27 May 2026, 03:45:22 PM</span></span>
+            <span class="auto-refresh-badge me-3">
+                <span class="dot"></span> Auto-refresh 30s
+            </span>
+            <div class="welcome-btn" id="welcomeBtn">
+                <i class="bi bi-person-circle" style="color:#E62D38;"></i>
+                <span id="welcomeUser">Welcome</span>
+                <span id="welcomeRole" class="role-chip admin">Admin</span>
+            </div>
+        </div>
+
+        <!-- ── Content ── -->
+        <div class="content-area">
+
+        <!-- ======= PAGE: Order Dashboard ======= -->
+        <div id="page-order-dashboard" class="page-section">
+
+            <!-- Section 1: Summary Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card success">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Synced Successfully</div>
+                                <div class="stat-number">1,247</div>
+                                <div class="stat-change up"><i class="bi bi-arrow-up"></i> +156 today</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-check-circle"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card pending">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Pending in Queue</div>
+                                <div class="stat-number">38</div>
+                                <div class="stat-change down"><i class="bi bi-arrow-down"></i> 5 below avg</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card failed">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Failed (Dead Letter)</div>
+                                <div class="stat-number">12</div>
+                                <div class="stat-change down"><i class="bi bi-arrow-up"></i> 3 above avg</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-exclamation-triangle"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card total">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Total Today</div>
+                                <div class="stat-number">1,297</div>
+                                <div class="stat-change up"><i class="bi bi-arrow-up"></i> 12% vs yesterday</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 2: Charts Row -->
+            <div class="row g-3 mb-4">
+                <div class="col-xl-5">
+                    <div class="card-section h-100">
+                        <div class="section-title">
+                            <i class="bi bi-pie-chart"></i> Sync Status by Topic
+                        </div>
+                        <div id="donutChart"></div>
+                        <div class="mt-3">
+                            <div class="topic-row">
+                                <div class="topic-dot" style="background:#2ec4b6"></div>
+                                <span class="topic-name">customers/create</span>
+                                <span class="topic-count">412</span>
+                                <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:82%;background:#2ec4b6"></div></div>
+                            </div>
+                            <div class="topic-row">
+                                <div class="topic-dot" style="background:#4f46e5"></div>
+                                <span class="topic-name">orders/create</span>
+                                <span class="topic-count">389</span>
+                                <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:78%;background:#4f46e5"></div></div>
+                            </div>
+                            <div class="topic-row">
+                                <div class="topic-dot" style="background:#f7b731"></div>
+                                <span class="topic-name">orders/cancelled</span>
+                                <span class="topic-count">67</span>
+                                <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:13%;background:#f7b731"></div></div>
+                            </div>
+                            <div class="topic-row">
+                                <div class="topic-dot" style="background:#e63946"></div>
+                                <span class="topic-name">orders/fulfilled</span>
+                                <span class="topic-count">379</span>
+                                <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:76%;background:#e63946"></div></div>
+                            </div>
+                            <div class="topic-row">
+                                <div class="topic-dot" style="background:#764ba2"></div>
+                                <span class="topic-name">abandoned_checkout</span>
+                                <span class="topic-count">50</span>
+                                <div class="topic-bar-bg"><div class="topic-bar-fill" style="width:10%;background:#764ba2"></div></div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-7">
+                    <div class="card-section h-100">
+                        <div class="section-title">
+                            <i class="bi bi-graph-up"></i> Last 7 Days Sync Trend
+                        </div>
+                        <div id="trendChart"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Section 3: Failed / Stuck Records Table -->
+            <div class="card-section mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="section-title mb-0">
+                        <i class="bi bi-exclamation-octagon"></i> Failed / Stuck Records
+                    </div>
+                    <div class="d-flex gap-2">
+                        <select class="form-select form-select-sm" style="width:180px">
+                            <option>All Topics</option>
+                            <option>customers/create</option>
+                            <option>orders/create</option>
+                            <option>orders/cancelled</option>
+                            <option>orders/fulfilled</option>
+                        </select>
+                        <select class="form-select form-select-sm" style="width:150px">
+                            <option>All Status</option>
+                            <option>Still Retrying</option>
+                            <option>Dead Letter</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-secondary"><i class="bi bi-download me-1"></i>Export</button>
+                    </div>
+                </div>
+                <table id="failedTable" class="table table-hover" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Topic</th>
+                            <th>Shopify ID</th>
+                            <th>Retries</th>
+                            <th>Last Error</th>
+                            <th>Last Attempt</th>
+                            <th>Next Retry</th>
+                            <th>Action</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        <tr>
+                            <td>1</td>
+                            <td><span class="badge bg-primary bg-opacity-10 text-primary">orders/create</span></td>
+                            <td><code>#ORD-4521</code></td>
+                            <td><span class="retry-badge dead">5/5 <i class="bi bi-x-circle"></i></span></td>
+                            <td><span class="error-text" title="Salesforce API returned HTTP 500 Internal Server Error">SF API 500 Internal Server Error</span></td>
+                            <td>27 May, 2:30 PM</td>
+                            <td><span class="text-muted">-</span></td>
+                            <td><button class="btn btn-outline-primary btn-retry">Retry</button></td>
+                        </tr>
+                        <tr>
+                            <td>2</td>
+                            <td><span class="badge bg-primary bg-opacity-10 text-primary">orders/create</span></td>
+                            <td><code>#ORD-4519</code></td>
+                            <td><span class="retry-badge dead">5/5 <i class="bi bi-x-circle"></i></span></td>
+                            <td><span class="error-text" title="Request timeout after 30000ms">Request timeout after 30000ms</span></td>
+                            <td>27 May, 2:25 PM</td>
+                            <td><span class="text-muted">-</span></td>
+                            <td><button class="btn btn-outline-primary btn-retry">Retry</button></td>
+                        </tr>
+                        <tr>
+                            <td>3</td>
+                            <td><span class="badge bg-success bg-opacity-10 text-success">customers/create</span></td>
+                            <td><code>#CUS-8891</code></td>
+                            <td><span class="retry-badge retrying">3/5 <i class="bi bi-arrow-clockwise"></i></span></td>
+                            <td><span class="error-text" title="Invalid phone number format: null">Invalid phone format: null</span></td>
+                            <td>27 May, 2:15 PM</td>
+                            <td>27 May, 2:55 PM</td>
+                            <td><button class="btn btn-outline-danger btn-retry">Skip</button></td>
+                        </tr>
+                        <tr>
+                            <td>4</td>
+                            <td><span class="badge bg-warning bg-opacity-10 text-warning">orders/fulfilled</span></td>
+                            <td><code>#ORD-4480</code></td>
+                            <td><span class="retry-badge dead">5/5 <i class="bi bi-x-circle"></i></span></td>
+                            <td><span class="error-text" title="Salesforce OAuth token expired, authentication failed">SF OAuth token expired</span></td>
+                            <td>27 May, 1:45 PM</td>
+                            <td><span class="text-muted">-</span></td>
+                            <td><button class="btn btn-outline-primary btn-retry">Retry</button></td>
+                        </tr>
+                        <tr>
+                            <td>5</td>
+                            <td><span class="badge bg-danger bg-opacity-10 text-danger">orders/cancelled</span></td>
+                            <td><code>#ORD-4312</code></td>
+                            <td><span class="retry-badge retrying">4/5 <i class="bi bi-arrow-clockwise"></i></span></td>
+                            <td><span class="error-text" title="ECONNREFUSED: Network connection refused">ECONNREFUSED: Network refused</span></td>
+                            <td>27 May, 1:30 PM</td>
+                            <td>27 May, 3:10 PM</td>
+                            <td><button class="btn btn-outline-danger btn-retry">Skip</button></td>
+                        </tr>
+                        <tr>
+                            <td>6</td>
+                            <td><span class="badge bg-primary bg-opacity-10 text-primary">orders/create</span></td>
+                            <td><code>#ORD-4298</code></td>
+                            <td><span class="retry-badge new">1/5 <i class="bi bi-arrow-clockwise"></i></span></td>
+                            <td><span class="error-text" title="Salesforce rate limit exceeded">SF rate limit exceeded</span></td>
+                            <td>27 May, 1:10 PM</td>
+                            <td>27 May, 1:20 PM</td>
+                            <td><button class="btn btn-outline-danger btn-retry">Skip</button></td>
+                        </tr>
+                        <tr>
+                            <td>7</td>
+                            <td><span class="badge bg-success bg-opacity-10 text-success">customers/create</span></td>
+                            <td><code>#CUS-8845</code></td>
+                            <td><span class="retry-badge dead">5/5 <i class="bi bi-x-circle"></i></span></td>
+                            <td><span class="error-text" title="Duplicate customer record exists in Salesforce">Duplicate record in SF</span></td>
+                            <td>27 May, 12:55 PM</td>
+                            <td><span class="text-muted">-</span></td>
+                            <td><button class="btn btn-outline-primary btn-retry">Retry</button></td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Section 4: Module Tabs -->
+            <div class="card-section mb-4">
+                <ul class="nav nav-tabs mb-3" role="tablist">
+                    <li class="nav-item">
+                        <button class="nav-link active" data-bs-toggle="tab" data-bs-target="#tabTracking" type="button">
+                            <i class="bi bi-truck me-1"></i> Order Tracking
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabRefund" type="button">
+                            <i class="bi bi-arrow-return-left me-1"></i> Refunds
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabAbandoned" type="button">
+                            <i class="bi bi-cart-x me-1"></i> Abandoned Checkout
+                        </button>
+                    </li>
+                    <li class="nav-item">
+                        <button class="nav-link" data-bs-toggle="tab" data-bs-target="#tabEmails" type="button">
+                            <i class="bi bi-envelope me-1"></i> Email Status
+                        </button>
+                    </li>
+                </ul>
+
+                <div class="tab-content">
+
+                    <!-- Tab: Order Tracking Pipeline -->
+                    <div class="tab-pane fade show active" id="tabTracking">
+                        <p class="text-muted mb-2" style="font-size:0.85rem">Salesforce push stages for order shipment tracking (Xpressbees AWB)</p>
+                        <div class="pipeline-container">
+                            <div class="pipeline-stage s0">
+                                <div class="stage-count">142</div>
+                                <div class="stage-label">Fulfilled</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 0</div>
+                            </div>
+                            <div class="pipeline-arrow"></div>
+                            <div class="pipeline-stage s1">
+                                <div class="stage-count">98</div>
+                                <div class="stage-label">Packed</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 1</div>
+                            </div>
+                            <div class="pipeline-arrow"></div>
+                            <div class="pipeline-stage s2">
+                                <div class="stage-count">67</div>
+                                <div class="stage-label">In Transit</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 2</div>
+                            </div>
+                            <div class="pipeline-arrow"></div>
+                            <div class="pipeline-stage s3">
+                                <div class="stage-count">23</div>
+                                <div class="stage-label">Out for Delivery</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 3</div>
+                            </div>
+                            <div class="pipeline-arrow"></div>
+                            <div class="pipeline-stage s4">
+                                <div class="stage-count">412</div>
+                                <div class="stage-label">Delivered</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 4</div>
+                            </div>
+                        </div>
+
+                        <div class="row mt-3">
+                            <div class="col-md-6">
+                                <div id="trackingPieChart"></div>
+                            </div>
+                            <div class="col-md-6">
+                                <table class="table table-sm">
+                                    <thead>
+                                        <tr>
+                                            <th>AWB Number</th>
+                                            <th>Order ID</th>
+                                            <th>Stage</th>
+                                            <th>Updated</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><code>XB29384756</code></td>
+                                            <td>#ORD-4510</td>
+                                            <td><span class="badge bg-info">In Transit</span></td>
+                                            <td>27 May, 2:00 PM</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>XB29384701</code></td>
+                                            <td>#ORD-4498</td>
+                                            <td><span class="badge bg-warning text-dark">Out for Delivery</span></td>
+                                            <td>27 May, 1:45 PM</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>XB29384699</code></td>
+                                            <td>#ORD-4485</td>
+                                            <td><span class="badge bg-success">Delivered</span></td>
+                                            <td>27 May, 1:30 PM</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>XB29384612</code></td>
+                                            <td>#ORD-4470</td>
+                                            <td><span class="badge bg-secondary">Packed</span></td>
+                                            <td>27 May, 12:50 PM</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Refunds -->
+                    <div class="tab-pane fade" id="tabRefund">
+                        <p class="text-muted mb-2" style="font-size:0.85rem">Refund initiation status from cancel_orders table</p>
+                        <div class="row">
+                            <div class="col-md-8">
+                                <div class="refund-bar">
+                                    <div class="segment confirmed" style="width:57%">45 Confirmed</div>
+                                    <div class="segment awaited"   style="width:29%">23 Awaited</div>
+                                    <div class="segment r-failed"  style="width:10%">8</div>
+                                    <div class="segment declined"  style="width:4%">3</div>
+                                </div>
+                                <div class="refund-legend">
+                                    <span><span class="dot" style="background:var(--success)"></span> Confirmed (45)</span>
+                                    <span><span class="dot" style="background:var(--warning)"></span> Awaited (23)</span>
+                                    <span><span class="dot" style="background:var(--danger)"></span> Failed (8)</span>
+                                    <span><span class="dot" style="background:#6c757d"></span> Declined (3)</span>
+                                </div>
+                                <table class="table table-sm mt-3">
+                                    <thead>
+                                        <tr>
+                                            <th>Order #</th>
+                                            <th>Amount</th>
+                                            <th>Status</th>
+                                            <th>Initiation Code</th>
+                                            <th>Updated</th>
+                                        </tr>
+                                    </thead>
+                                    <tbody>
+                                        <tr>
+                                            <td><code>#ORD-4401</code></td>
+                                            <td>Rs 2,499.00</td>
+                                            <td><span class="badge bg-danger">Failed</span></td>
+                                            <td>REF-90281</td>
+                                            <td>27 May, 2:10 PM</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>#ORD-4389</code></td>
+                                            <td>Rs 1,150.00</td>
+                                            <td><span class="badge bg-warning text-dark">Awaited</span></td>
+                                            <td>REF-90275</td>
+                                            <td>27 May, 1:50 PM</td>
+                                        </tr>
+                                        <tr>
+                                            <td><code>#ORD-4350</code></td>
+                                            <td>Rs 3,200.00</td>
+                                            <td><span class="badge bg-success">Confirmed</span></td>
+                                            <td>REF-90260</td>
+                                            <td>27 May, 1:15 PM</td>
+                                        </tr>
+                                    </tbody>
+                                </table>
+                            </div>
+                            <div class="col-md-4">
+                                <div id="refundPieChart"></div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Tab: Abandoned Checkout -->
+                    <div class="tab-pane fade" id="tabAbandoned">
+                        <p class="text-muted mb-2" style="font-size:0.85rem">Abandoned checkout capture and Salesforce push status (today)</p>
+                        <div class="row align-items-center mb-4">
+                            <div class="col-md-8">
+                                <div class="d-flex align-items-center gap-2 flex-wrap">
+                                    <div class="checkout-stats">
+                                        <div><div class="cs-num">48</div><div class="cs-label">Captured</div></div>
+                                    </div>
+                                    <i class="bi bi-arrow-right checkout-arrow"></i>
+                                    <div class="checkout-stats">
+                                        <div><div class="cs-num" style="color:var(--success)">36</div><div class="cs-label">Pushed to SF</div></div>
+                                    </div>
+                                    <i class="bi bi-arrow-right checkout-arrow"></i>
+                                    <div class="checkout-stats">
+                                        <div><div class="cs-num" style="color:var(--warning)">8</div><div class="cs-label">Pending</div></div>
+                                    </div>
+                                    <i class="bi bi-arrow-right checkout-arrow"></i>
+                                    <div class="checkout-stats">
+                                        <div><div class="cs-num" style="color:var(--danger)">4</div><div class="cs-label">Failed</div></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-md-4">
+                                <div class="recovery-rate">
+                                    <div class="rate-num">18.4%</div>
+                                    <div class="rate-label">Recovery Rate (abandoned to order)</div>
+                                </div>
+                            </div>
+                        </div>
+                        <div id="abandonedChart"></div>
+                    </div>
+
+                    <!-- Tab: Email Status -->
+                    <div class="tab-pane fade" id="tabEmails">
+                        <p class="text-muted mb-2" style="font-size:0.85rem">Email delivery status for daily reports and notifications</p>
+                        <div class="row g-3 mb-3">
+                            <div class="col-md-3">
+                                <div class="stat-card success" style="padding:14px">
+                                    <div class="stat-label">Sent</div>
+                                    <div class="stat-number" style="font-size:1.4rem">124</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card failed" style="padding:14px">
+                                    <div class="stat-label">Failed</div>
+                                    <div class="stat-number" style="font-size:1.4rem">6</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card pending" style="padding:14px">
+                                    <div class="stat-label">Queued for Retry</div>
+                                    <div class="stat-number" style="font-size:1.4rem">3</div>
+                                </div>
+                            </div>
+                            <div class="col-md-3">
+                                <div class="stat-card total" style="padding:14px">
+                                    <div class="stat-label">Delivery Rate</div>
+                                    <div class="stat-number" style="font-size:1.4rem">95.4%</div>
+                                </div>
+                            </div>
+                        </div>
+                        <table class="table table-sm table-hover">
+                            <thead>
+                                <tr>
+                                    <th>#</th>
+                                    <th>Type</th>
+                                    <th>To</th>
+                                    <th>Subject</th>
+                                    <th>Status</th>
+                                    <th>Attempts</th>
+                                    <th>Last Attempt</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr>
+                                    <td>1</td>
+                                    <td><span class="badge bg-info bg-opacity-10 text-info">Daily Report</span></td>
+                                    <td>anirudh.bhati@tvsmotor.com</td>
+                                    <td>Daily Job Card Report - 27 May</td>
+                                    <td><span class="badge bg-success">Sent</span></td>
+                                    <td>1</td>
+                                    <td>27 May, 8:00 PM</td>
+                                </tr>
+                                <tr>
+                                    <td>2</td>
+                                    <td><span class="badge bg-warning bg-opacity-10 text-warning">Alert</span></td>
+                                    <td>yadav.sanjay@orangemantra.in</td>
+                                    <td>5 webhooks permanently failed</td>
+                                    <td><span class="badge bg-danger">Failed</span></td>
+                                    <td>3/3</td>
+                                    <td>27 May, 3:00 PM</td>
+                                </tr>
+                                <tr>
+                                    <td>3</td>
+                                    <td><span class="badge bg-primary bg-opacity-10 text-primary">Notification</span></td>
+                                    <td>verma.prachi@orangemantra.in</td>
+                                    <td>Refund REF-90281 failed</td>
+                                    <td><span class="badge bg-warning text-dark">Retrying</span></td>
+                                    <td>2/3</td>
+                                    <td>27 May, 2:45 PM</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+
+                </div>
+            </div>
+
+        </div><!-- /page-order-dashboard -->
+
+        <!-- ======= PAGE: Customer Creation ======= -->
+        <div id="page-customer-creation" class="page-section" style="display:none;">
+
+            <!-- Page title row -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h5 style="color:#fff;font-weight:700;margin:0;">
+                        <i class="bi bi-person-plus me-2" style="color:#f7b731;"></i>Customer Creation
+                    </h5>
+                    <div style="color:rgba(255,255,255,0.7);font-size:0.82rem;margin-top:3px;">
+                        Salesforce customer push status &mdash; customers/create topic
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm" style="background:#183883;color:#fff;font-weight:600;border:none;border-radius:8px;padding:7px 16px;"
+                        onclick="alert('Data refreshed!')">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Refresh Data
+                    </button>
+                    <button class="btn btn-sm" style="background:#e63946;color:#fff;font-weight:600;border:none;border-radius:8px;padding:7px 16px;"
+                        onclick="repushAllFailed()">
+                        <i class="bi bi-lightning-charge me-1"></i> Re-push All Failed
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stat Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card total">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Total Customers</div>
+                                <div class="stat-number">412</div>
+                                <div class="stat-change up"><i class="bi bi-arrow-up"></i> +38 today</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-people"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card success">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Pushed to Salesforce</div>
+                                <div class="stat-number">389</div>
+                                <div class="stat-change up"><i class="bi bi-check-circle"></i> 94.4% success rate</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-cloud-check"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card failed">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Failed / Dead Letter</div>
+                                <div class="stat-number">15</div>
+                                <div class="stat-change down"><i class="bi bi-exclamation-circle"></i> Need re-push</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-person-x"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card pending">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Pending / Retrying</div>
+                                <div class="stat-number">8</div>
+                                <div class="stat-change"><i class="bi bi-hourglass-split"></i> In queue</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-person-dash"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Customer Grid -->
+            <div class="card-section mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="section-title mb-0">
+                        <i class="bi bi-table"></i> Customer Records
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <select id="custStatusFilter" class="form-select form-select-sm" style="width:150px;" onchange="filterCustTable()">
+                            <option value="">All Status</option>
+                            <option value="success">Pushed</option>
+                            <option value="failed">Failed</option>
+                            <option value="pending">Pending</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="exportCSV('customerTable','customer_records.csv')"><i class="bi bi-download me-1"></i>Export</button>
+                    </div>
+                </div>
+
+                <table id="customerTable" class="table table-hover" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Customer Name</th>
+                            <th>Email</th>
+                            <th>Phone</th>
+                            <th>Shopify ID</th>
+                            <th>Push Status</th>
+                            <th>Retries</th>
+                            <th>Last Error</th>
+                            <th>Created At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="custTableBody">
+                        <tr data-status="success" data-cid="CUS-8001" data-name="Rahul Sharma" data-email="rahul.sharma@gmail.com" data-phone="9876543210" data-sfstatus="success" data-sfid="0031t00000AbCdEAAZ" data-retries="1" data-ts="27 May 2026, 9:10 AM">
+                            <td>1</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Rahul Sharma</td>
+                            <td>rahul.sharma@gmail.com</td>
+                            <td>9876543210</td>
+                            <td><code>CUS-8001</code></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.75rem;padding:4px 10px;">Pushed</span></td>
+                            <td>1</td>
+                            <td><span class="text-muted">—</span></td>
+                            <td>27 May, 9:10 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="failed" data-cid="CUS-8002" data-name="Priya Verma" data-email="priya.verma@yahoo.com" data-phone="null" data-sfstatus="failed" data-sfid="" data-retries="5" data-error="Invalid phone number format: null" data-ts="27 May 2026, 9:15 AM">
+                            <td>2</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Priya Verma</td>
+                            <td>priya.verma@yahoo.com</td>
+                            <td><span class="text-danger">null</span></td>
+                            <td><code>CUS-8002</code></td>
+                            <td><span class="badge" style="background:#fde8e8;color:#e63946;font-size:0.75rem;padding:4px 10px;">Failed</span></td>
+                            <td>5/5</td>
+                            <td><span class="error-text" title="Invalid phone number format: null">Invalid phone: null</span></td>
+                            <td>27 May, 9:15 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#E62D38;color:#fff;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this, 'CUS-8002')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="success" data-cid="CUS-8003" data-name="Amit Patel" data-email="amit.patel@gmail.com" data-phone="9123456780" data-sfstatus="success" data-sfid="0031t00000XyZpQAAZ" data-retries="1" data-ts="27 May 2026, 9:22 AM">
+                            <td>3</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Amit Patel</td>
+                            <td>amit.patel@gmail.com</td>
+                            <td>9123456780</td>
+                            <td><code>CUS-8003</code></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.75rem;padding:4px 10px;">Pushed</span></td>
+                            <td>1</td>
+                            <td><span class="text-muted">—</span></td>
+                            <td>27 May, 9:22 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="pending" data-cid="CUS-8004" data-name="Sneha Iyer" data-email="sneha.iyer@outlook.com" data-phone="9988776655" data-sfstatus="pending" data-sfid="" data-retries="2" data-error="ETIMEDOUT: Connection timed out after 30000ms" data-ts="27 May 2026, 9:30 AM">
+                            <td>4</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Sneha Iyer</td>
+                            <td>sneha.iyer@outlook.com</td>
+                            <td>9988776655</td>
+                            <td><code>CUS-8004</code></td>
+                            <td><span class="badge" style="background:#fff3cd;color:#856404;font-size:0.75rem;padding:4px 10px;">Pending</span></td>
+                            <td>2/5</td>
+                            <td><span class="error-text" title="SF API timeout — retrying">SF API timeout</span></td>
+                            <td>27 May, 9:30 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#f7b731;color:#1a202c;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this, 'CUS-8004')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="failed" data-cid="CUS-8005" data-name="Karan Mehta" data-email="karan.mehta@gmail.com" data-phone="9012345678" data-sfstatus="failed" data-sfid="" data-retries="5" data-error="DUPLICATE_VALUE: duplicate value found: Phone duplicates value on record with id: 0031t00000MnOpQ" data-ts="27 May 2026, 9:45 AM">
+                            <td>5</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Karan Mehta</td>
+                            <td>karan.mehta@gmail.com</td>
+                            <td>9012345678</td>
+                            <td><code>CUS-8005</code></td>
+                            <td><span class="badge" style="background:#fde8e8;color:#e63946;font-size:0.75rem;padding:4px 10px;">Failed</span></td>
+                            <td>5/5</td>
+                            <td><span class="error-text" title="Duplicate customer record in Salesforce">Duplicate in SF</span></td>
+                            <td>27 May, 9:45 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#E62D38;color:#fff;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this, 'CUS-8005')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="success" data-cid="CUS-8006" data-name="Divya Singh" data-email="divya.singh@rediffmail.com" data-phone="9876001234" data-sfstatus="success" data-sfid="0031t00000LkMnNAAZ" data-retries="1" data-ts="27 May 2026, 10:02 AM">
+                            <td>6</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Divya Singh</td>
+                            <td>divya.singh@rediffmail.com</td>
+                            <td>9876001234</td>
+                            <td><code>CUS-8006</code></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.75rem;padding:4px 10px;">Pushed</span></td>
+                            <td>1</td>
+                            <td><span class="text-muted">—</span></td>
+                            <td>27 May, 10:02 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="failed" data-cid="CUS-8007" data-name="Vikram Joshi" data-email="vikram.j@gmail.com" data-phone="9654321098" data-sfstatus="failed" data-sfid="" data-retries="5" data-error="INVALID_SESSION_ID: Session expired or invalid — OAuth token has expired" data-ts="27 May 2026, 10:18 AM">
+                            <td>7</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Vikram Joshi</td>
+                            <td>vikram.j@gmail.com</td>
+                            <td>9654321098</td>
+                            <td><code>CUS-8007</code></td>
+                            <td><span class="badge" style="background:#fde8e8;color:#e63946;font-size:0.75rem;padding:4px 10px;">Failed</span></td>
+                            <td>5/5</td>
+                            <td><span class="error-text" title="Salesforce OAuth token expired">SF OAuth expired</span></td>
+                            <td>27 May, 10:18 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#E62D38;color:#fff;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this, 'CUS-8007')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="pending" data-cid="CUS-8008" data-name="Ananya Rao" data-email="ananya.rao@gmail.com" data-phone="9845671230" data-sfstatus="pending" data-sfid="" data-retries="1" data-error="REQUEST_LIMIT_EXCEEDED: TotalRequests Limit exceeded — retry after 60s" data-ts="27 May 2026, 10:35 AM">
+                            <td>8</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Ananya Rao</td>
+                            <td>ananya.rao@gmail.com</td>
+                            <td>9845671230</td>
+                            <td><code>CUS-8008</code></td>
+                            <td><span class="badge" style="background:#fff3cd;color:#856404;font-size:0.75rem;padding:4px 10px;">Pending</span></td>
+                            <td>1/5</td>
+                            <td><span class="error-text" title="Rate limit hit — queued">Rate limit — queued</span></td>
+                            <td>27 May, 10:35 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#f7b731;color:#1a202c;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this, 'CUS-8008')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="success" data-cid="CUS-8009" data-name="Rohit Gupta" data-email="rohit.gupta@hotmail.com" data-phone="9700123456" data-sfstatus="success" data-sfid="0031t00000RsTuVAAZ" data-retries="1" data-ts="27 May 2026, 11:00 AM">
+                            <td>9</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Rohit Gupta</td>
+                            <td>rohit.gupta@hotmail.com</td>
+                            <td>9700123456</td>
+                            <td><code>CUS-8009</code></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.75rem;padding:4px 10px;">Pushed</span></td>
+                            <td>1</td>
+                            <td><span class="text-muted">—</span></td>
+                            <td>27 May, 11:00 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="failed" data-cid="CUS-8010" data-name="Meera Nair" data-email="meera.nair@gmail.com" data-phone="null" data-sfstatus="failed" data-sfid="" data-retries="5" data-error="Invalid phone number format: null" data-ts="27 May 2026, 11:20 AM">
+                            <td>10</td>
+                            <td><i class="bi bi-person-circle text-muted me-1"></i>Meera Nair</td>
+                            <td>meera.nair@gmail.com</td>
+                            <td><span class="text-danger">null</span></td>
+                            <td><code>CUS-8010</code></td>
+                            <td><span class="badge" style="background:#fde8e8;color:#e63946;font-size:0.75rem;padding:4px 10px;">Failed</span></td>
+                            <td>5/5</td>
+                            <td><span class="error-text" title="Invalid phone number format: null">Invalid phone: null</span></td>
+                            <td>27 May, 11:20 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#E62D38;color:#fff;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this, 'CUS-8010')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Customer Push Progress (compact) -->
+            <div class="card-section mb-4">
+                <div class="section-title"><i class="bi bi-bar-chart-steps"></i> Push Progress Summary</div>
+                <div class="row align-items-center g-4">
+                    <div class="col-md-7">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1" style="font-size:0.85rem;font-weight:600;">
+                                <span>Overall Push Rate</span><span style="color:#183883;font-size:1rem;">94.4%</span>
+                            </div>
+                            <div style="height:12px;background:#eee;border-radius:8px;overflow:hidden;">
+                                <div style="height:100%;width:94.4%;background:linear-gradient(90deg,#183883,#E62D38);border-radius:8px;"></div>
+                            </div>
+                        </div>
+                        <div class="row g-3 mt-1">
+                            <div class="col-4">
+                                <div style="background:#f0fdf4;border-radius:10px;padding:12px 14px;border-left:3px solid #1db97a;">
+                                    <div style="font-size:0.7rem;color:#555;text-transform:uppercase;letter-spacing:0.4px;">Pushed</div>
+                                    <div style="font-size:1.4rem;font-weight:700;color:#1db97a;">389</div>
+                                    <div style="height:4px;background:#d1fae5;border-radius:4px;margin-top:6px;overflow:hidden;">
+                                        <div style="height:100%;width:94.4%;background:#1db97a;border-radius:4px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div style="background:#fff5f5;border-radius:10px;padding:12px 14px;border-left:3px solid #E62D38;">
+                                    <div style="font-size:0.7rem;color:#555;text-transform:uppercase;letter-spacing:0.4px;">Failed</div>
+                                    <div style="font-size:1.4rem;font-weight:700;color:#E62D38;">15</div>
+                                    <div style="height:4px;background:#fde8e8;border-radius:4px;margin-top:6px;overflow:hidden;">
+                                        <div style="height:100%;width:3.6%;background:#E62D38;border-radius:4px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div style="background:#fffbeb;border-radius:10px;padding:12px 14px;border-left:3px solid #f7b731;">
+                                    <div style="font-size:0.7rem;color:#555;text-transform:uppercase;letter-spacing:0.4px;">Pending</div>
+                                    <div style="font-size:1.4rem;font-weight:700;color:#d97706;">8</div>
+                                    <div style="height:4px;background:#fef3c7;border-radius:4px;margin-top:6px;overflow:hidden;">
+                                        <div style="height:100%;width:1.9%;background:#f7b731;border-radius:4px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div id="custDonutChart"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /page-customer-creation -->
+
+        <!-- ======= PAGE: Order Tracking Status ======= -->
+        <div id="page-order-tracking" class="page-section" style="display:none;">
+
+            <!-- Page title row -->
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h5 style="color:#fff;font-weight:700;margin:0;">
+                        <i class="bi bi-truck me-2" style="color:#f7b731;"></i>Order Tracking Status
+                    </h5>
+                    <div style="color:rgba(255,255,255,0.7);font-size:0.82rem;margin-top:3px;">
+                        Xpressbees AWB tracking push to Salesforce &mdash; orders/tracking topic
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm" style="background:#183883;color:#fff;font-weight:600;border:none;border-radius:8px;padding:7px 16px;" onclick="alert('Tracking data refreshed!')">
+                        <i class="bi bi-arrow-clockwise me-1"></i> Refresh Data
+                    </button>
+                    <button class="btn btn-sm" style="background:#e63946;color:#fff;font-weight:600;border:none;border-radius:8px;padding:7px 16px;" onclick="repushAllFailedTracking()">
+                        <i class="bi bi-lightning-charge me-1"></i> Re-push All Failed
+                    </button>
+                </div>
+            </div>
+
+            <!-- Stat Cards -->
+            <div class="row g-3 mb-4">
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card total">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Total Orders Tracked</div>
+                                <div class="stat-number">742</div>
+                                <div class="stat-change up"><i class="bi bi-arrow-up"></i> +64 today</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-box-seam"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card success">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Pushed to Salesforce</div>
+                                <div class="stat-number">696</div>
+                                <div class="stat-change up"><i class="bi bi-check-circle"></i> 93.8% success rate</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-cloud-check"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card failed">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Failed / Dead Letter</div>
+                                <div class="stat-number">28</div>
+                                <div class="stat-change down"><i class="bi bi-exclamation-circle"></i> Need re-push</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-x-circle"></i></div>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-xl-3 col-md-6">
+                    <div class="stat-card pending">
+                        <div class="d-flex justify-content-between align-items-start">
+                            <div>
+                                <div class="stat-label">Pending / Retrying</div>
+                                <div class="stat-number">18</div>
+                                <div class="stat-change"><i class="bi bi-hourglass-split"></i> In queue</div>
+                            </div>
+                            <div class="stat-icon"><i class="bi bi-hourglass-split"></i></div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Pipeline + Charts -->
+            <div class="row g-3 mb-4">
+                <div class="col-12">
+                    <div class="card-section">
+                        <div class="section-title"><i class="bi bi-diagram-3"></i> Shipment Stage Pipeline</div>
+                        <div class="pipeline-container">
+                            <div class="pipeline-stage s0">
+                                <div class="stage-count">142</div>
+                                <div class="stage-label">Fulfilled</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 0</div>
+                            </div>
+                            <div class="pipeline-arrow"></div>
+                            <div class="pipeline-stage s1">
+                                <div class="stage-count">98</div>
+                                <div class="stage-label">Packed</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 1</div>
+                            </div>
+                            <div class="pipeline-arrow"></div>
+                            <div class="pipeline-stage s2">
+                                <div class="stage-count">67</div>
+                                <div class="stage-label">In Transit</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 2</div>
+                            </div>
+                            <div class="pipeline-arrow"></div>
+                            <div class="pipeline-stage s3">
+                                <div class="stage-count">23</div>
+                                <div class="stage-label">Out for Delivery</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 3</div>
+                            </div>
+                            <div class="pipeline-arrow"></div>
+                            <div class="pipeline-stage s4">
+                                <div class="stage-count">412</div>
+                                <div class="stage-label">Delivered</div>
+                                <div style="font-size:0.65rem;color:#999;margin-top:2px">push_status = 4</div>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Order Tracking Grid -->
+            <div class="card-section mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="section-title mb-0">
+                        <i class="bi bi-table"></i> Order Tracking Records
+                    </div>
+                    <div class="d-flex gap-2 align-items-center">
+                        <select id="trackStageFilter" class="form-select form-select-sm" style="width:170px;" onchange="filterTrackTable()">
+                            <option value="">All Stages</option>
+                            <option value="Fulfilled">Fulfilled</option>
+                            <option value="Packed">Packed</option>
+                            <option value="In Transit">In Transit</option>
+                            <option value="Out for Delivery">Out for Delivery</option>
+                            <option value="Delivered">Delivered</option>
+                        </select>
+                        <select id="trackStatusFilter" class="form-select form-select-sm" style="width:140px;" onchange="filterTrackTable()">
+                            <option value="">All Status</option>
+                            <option value="Pushed">Pushed</option>
+                            <option value="Failed">Failed</option>
+                            <option value="Pending">Pending</option>
+                        </select>
+                        <button class="btn btn-sm btn-outline-secondary" onclick="exportCSV('trackingTable','order_tracking_records.csv')"><i class="bi bi-download me-1"></i>Export</button>
+                    </div>
+                </div>
+
+                <table id="trackingTable" class="table table-hover" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th>#</th>
+                            <th>Order ID</th>
+                            <th>Customer</th>
+                            <th>AWB Number</th>
+                            <th>Carrier</th>
+                            <th>Stage</th>
+                            <th>Push Status</th>
+                            <th>Retries</th>
+                            <th>Last Error</th>
+                            <th>Updated At</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="trackTableBody">
+                        <tr data-status="success" data-oid="ORD-4510" data-name="Rahul Sharma" data-awb="XB29384756" data-carrier="Xpressbees" data-stage="In Transit" data-sfstatus="success" data-sfid="0011t00000TrKsLAAV" data-retries="1" data-ts="27 May 2026, 2:00 PM">
+                            <td>1</td><td><code>#ORD-4510</code></td><td>Rahul Sharma</td><td><code>XB29384756</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#dbeafe;color:#2563eb;font-size:0.73rem;padding:3px 9px;">In Transit</span></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.73rem;padding:3px 9px;">Pushed</span></td>
+                            <td>1</td><td><span class="text-muted">—</span></td><td>27 May, 2:00 PM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="pending" data-oid="ORD-4498" data-name="Priya Verma" data-awb="XB29384701" data-carrier="Xpressbees" data-stage="Out for Delivery" data-sfstatus="pending" data-sfid="" data-retries="2" data-error="ETIMEDOUT: Request timed out after 30000ms" data-ts="27 May 2026, 1:45 PM">
+                            <td>2</td><td><code>#ORD-4498</code></td><td>Priya Verma</td><td><code>XB29384701</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#fce7f3;color:#db2777;font-size:0.73rem;padding:3px 9px;">Out for Delivery</span></td>
+                            <td><span class="badge" style="background:#fff3cd;color:#856404;font-size:0.73rem;padding:3px 9px;">Pending</span></td>
+                            <td>2/5</td><td><span class="error-text" title="ETIMEDOUT: Request timed out after 30000ms">ETIMEDOUT</span></td><td>27 May, 1:45 PM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#f7b731;color:#1a202c;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this,'ORD-4498')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="success" data-oid="ORD-4485" data-name="Amit Patel" data-awb="XB29384699" data-carrier="Xpressbees" data-stage="Delivered" data-sfstatus="success" data-sfid="0011t00000UwXyZAAV" data-retries="1" data-ts="27 May 2026, 1:30 PM">
+                            <td>3</td><td><code>#ORD-4485</code></td><td>Amit Patel</td><td><code>XB29384699</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.73rem;padding:3px 9px;">Delivered</span></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.73rem;padding:3px 9px;">Pushed</span></td>
+                            <td>1</td><td><span class="text-muted">—</span></td><td>27 May, 1:30 PM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="failed" data-oid="ORD-4480" data-name="Sneha Iyer" data-awb="XB29384612" data-carrier="Xpressbees" data-stage="Packed" data-sfstatus="failed" data-sfid="" data-retries="5" data-error="INVALID_SESSION_ID: OAuth token expired — re-authenticate" data-ts="27 May 2026, 1:45 PM">
+                            <td>4</td><td><code>#ORD-4480</code></td><td>Sneha Iyer</td><td><code>XB29384612</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#fef3c7;color:#d97706;font-size:0.73rem;padding:3px 9px;">Packed</span></td>
+                            <td><span class="badge" style="background:#fde8e8;color:#e63946;font-size:0.73rem;padding:3px 9px;">Failed</span></td>
+                            <td>5/5</td><td><span class="error-text" title="INVALID_SESSION_ID: OAuth token expired">SF OAuth expired</span></td><td>27 May, 1:45 PM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#E62D38;color:#fff;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this,'ORD-4480')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="success" data-oid="ORD-4470" data-name="Karan Mehta" data-awb="XB29384588" data-carrier="Xpressbees" data-stage="Delivered" data-sfstatus="success" data-sfid="0011t00000VwAbCAAV" data-retries="1" data-ts="27 May 2026, 12:50 PM">
+                            <td>5</td><td><code>#ORD-4470</code></td><td>Karan Mehta</td><td><code>XB29384588</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.73rem;padding:3px 9px;">Delivered</span></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.73rem;padding:3px 9px;">Pushed</span></td>
+                            <td>1</td><td><span class="text-muted">—</span></td><td>27 May, 12:50 PM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="failed" data-oid="ORD-4312" data-name="Divya Singh" data-awb="XB29384502" data-carrier="Xpressbees" data-stage="Fulfilled" data-sfstatus="failed" data-sfid="" data-retries="5" data-error="ECONNREFUSED: Connection refused at 10.0.0.1:443" data-ts="27 May 2026, 1:30 PM">
+                            <td>6</td><td><code>#ORD-4312</code></td><td>Divya Singh</td><td><code>XB29384502</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#eef2ff;color:#4f46e5;font-size:0.73rem;padding:3px 9px;">Fulfilled</span></td>
+                            <td><span class="badge" style="background:#fde8e8;color:#e63946;font-size:0.73rem;padding:3px 9px;">Failed</span></td>
+                            <td>5/5</td><td><span class="error-text" title="ECONNREFUSED: Connection refused at 10.0.0.1:443">ECONNREFUSED</span></td><td>27 May, 1:30 PM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#E62D38;color:#fff;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this,'ORD-4312')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="success" data-oid="ORD-4298" data-name="Vikram Joshi" data-awb="XB29384499" data-carrier="Xpressbees" data-stage="In Transit" data-sfstatus="success" data-sfid="0011t00000WxCdEAAV" data-retries="1" data-ts="27 May 2026, 1:10 PM">
+                            <td>7</td><td><code>#ORD-4298</code></td><td>Vikram Joshi</td><td><code>XB29384499</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#dbeafe;color:#2563eb;font-size:0.73rem;padding:3px 9px;">In Transit</span></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.73rem;padding:3px 9px;">Pushed</span></td>
+                            <td>1</td><td><span class="text-muted">—</span></td><td>27 May, 1:10 PM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="pending" data-oid="ORD-4290" data-name="Ananya Rao" data-awb="XB29384477" data-carrier="Xpressbees" data-stage="In Transit" data-sfstatus="pending" data-sfid="" data-retries="1" data-error="REQUEST_LIMIT_EXCEEDED: API daily limit reached" data-ts="27 May 2026, 12:30 PM">
+                            <td>8</td><td><code>#ORD-4290</code></td><td>Ananya Rao</td><td><code>XB29384477</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#dbeafe;color:#2563eb;font-size:0.73rem;padding:3px 9px;">In Transit</span></td>
+                            <td><span class="badge" style="background:#fff3cd;color:#856404;font-size:0.73rem;padding:3px 9px;">Pending</span></td>
+                            <td>1/5</td><td><span class="error-text" title="REQUEST_LIMIT_EXCEEDED: API daily limit reached">Rate limit</span></td><td>27 May, 12:30 PM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#f7b731;color:#1a202c;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this,'ORD-4290')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                        <tr data-status="success" data-oid="ORD-4275" data-name="Rohit Gupta" data-awb="XB29384451" data-carrier="Xpressbees" data-stage="Delivered" data-sfstatus="success" data-sfid="0011t00000XyFgHAAV" data-retries="1" data-ts="27 May 2026, 11:55 AM">
+                            <td>9</td><td><code>#ORD-4275</code></td><td>Rohit Gupta</td><td><code>XB29384451</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.73rem;padding:3px 9px;">Delivered</span></td>
+                            <td><span class="badge" style="background:#d1fae5;color:#059669;font-size:0.73rem;padding:3px 9px;">Pushed</span></td>
+                            <td>1</td><td><span class="text-muted">—</span></td><td>27 May, 11:55 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>
+                            </td>
+                        </tr>
+                        <tr data-status="failed" data-oid="ORD-4260" data-name="Meera Nair" data-awb="XB29384430" data-carrier="Xpressbees" data-stage="Packed" data-sfstatus="failed" data-sfid="" data-retries="5" data-error="SF API 500 Internal Server Error: unexpected error processing request" data-ts="27 May 2026, 11:20 AM">
+                            <td>10</td><td><code>#ORD-4260</code></td><td>Meera Nair</td><td><code>XB29384430</code></td><td>Xpressbees</td>
+                            <td><span class="badge" style="background:#fef3c7;color:#d97706;font-size:0.73rem;padding:3px 9px;">Packed</span></td>
+                            <td><span class="badge" style="background:#fde8e8;color:#e63946;font-size:0.73rem;padding:3px 9px;">Failed</span></td>
+                            <td>5/5</td><td><span class="error-text" title="SF API 500 Internal Server Error">SF API 500</span></td><td>27 May, 11:20 AM</td>
+                            <td style="white-space:nowrap;">
+                                <button class="btn btn-sm me-1" style="background:#183883;color:#fff;font-size:0.72rem;border-radius:6px;padding:3px 10px;" onclick="openLogViewer(this)"><i class="bi bi-eye me-1"></i>View</button>
+                                <button class="btn btn-sm repush-btn" style="background:#E62D38;color:#fff;font-size:0.72rem;border-radius:6px;" onclick="repushRow(this,'ORD-4260')"><i class="bi bi-arrow-repeat me-1"></i>Re-push</button>
+                            </td>
+                        </tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Tracking Push Progress (compact) -->
+            <div class="card-section mb-4">
+                <div class="section-title"><i class="bi bi-bar-chart-steps"></i> SF Push Progress Summary</div>
+                <div class="row align-items-center g-4">
+                    <div class="col-md-7">
+                        <div class="mb-3">
+                            <div class="d-flex justify-content-between mb-1" style="font-size:0.85rem;font-weight:600;">
+                                <span>Overall Push Rate</span><span style="color:#183883;font-size:1rem;">93.8%</span>
+                            </div>
+                            <div style="height:12px;background:#eee;border-radius:8px;overflow:hidden;">
+                                <div style="height:100%;width:93.8%;background:linear-gradient(90deg,#183883,#E62D38);border-radius:8px;"></div>
+                            </div>
+                        </div>
+                        <div class="row g-3 mt-1">
+                            <div class="col-4">
+                                <div style="background:#f0fdf4;border-radius:10px;padding:12px 14px;border-left:3px solid #1db97a;">
+                                    <div style="font-size:0.7rem;color:#555;text-transform:uppercase;letter-spacing:0.4px;">Pushed</div>
+                                    <div style="font-size:1.4rem;font-weight:700;color:#1db97a;">696</div>
+                                    <div style="height:4px;background:#d1fae5;border-radius:4px;margin-top:6px;overflow:hidden;">
+                                        <div style="height:100%;width:93.8%;background:#1db97a;border-radius:4px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div style="background:#fff5f5;border-radius:10px;padding:12px 14px;border-left:3px solid #E62D38;">
+                                    <div style="font-size:0.7rem;color:#555;text-transform:uppercase;letter-spacing:0.4px;">Failed</div>
+                                    <div style="font-size:1.4rem;font-weight:700;color:#E62D38;">28</div>
+                                    <div style="height:4px;background:#fde8e8;border-radius:4px;margin-top:6px;overflow:hidden;">
+                                        <div style="height:100%;width:3.8%;background:#E62D38;border-radius:4px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                            <div class="col-4">
+                                <div style="background:#fffbeb;border-radius:10px;padding:12px 14px;border-left:3px solid #f7b731;">
+                                    <div style="font-size:0.7rem;color:#555;text-transform:uppercase;letter-spacing:0.4px;">Pending</div>
+                                    <div style="font-size:1.4rem;font-weight:700;color:#d97706;">18</div>
+                                    <div style="height:4px;background:#fef3c7;border-radius:4px;margin-top:6px;overflow:hidden;">
+                                        <div style="height:100%;width:2.4%;background:#f7b731;border-radius:4px;"></div>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="col-md-5">
+                        <div id="trackDonutChart"></div>
+                    </div>
+                </div>
+            </div>
+
+        </div><!-- /page-order-tracking -->
+
+        <!-- ======= PAGE: Activity Log ======= -->
+        <div id="page-activity-log" class="page-section" style="display:none;">
+
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <div>
+                    <h5 style="color:#fff;font-weight:700;margin:0;">
+                        <i class="bi bi-journal-text me-2" style="color:#f7b731;"></i>Activity Log
+                    </h5>
+                    <div style="color:rgba(255,255,255,0.7);font-size:0.82rem;margin-top:3px;">
+                        All user actions &mdash; logins, re-pushes, exports, navigation
+                    </div>
+                </div>
+                <div class="d-flex gap-2">
+                    <button class="btn btn-sm" style="background:#183883;color:#fff;font-weight:600;border:none;border-radius:8px;padding:7px 16px;" onclick="exportActivityLog()">
+                        <i class="bi bi-download me-1"></i> Export CSV
+                    </button>
+                    <button class="btn btn-sm btn-outline-light" onclick="clearActivityLog()" style="border-radius:8px;font-weight:600;">
+                        <i class="bi bi-trash me-1"></i> Clear Log
+                    </button>
+                </div>
+            </div>
+
+            <!-- Summary chips -->
+            <div class="d-flex gap-2 mb-4 flex-wrap" id="alSummaryChips">
+                <span class="al-action-chip al-login" style="font-size:0.78rem;padding:4px 12px;">Login / Logout</span>
+                <span class="al-action-chip al-repush" style="font-size:0.78rem;padding:4px 12px;">Re-push</span>
+                <span class="al-action-chip al-export" style="font-size:0.78rem;padding:4px 12px;">Export</span>
+                <span class="al-action-chip al-nav" style="font-size:0.78rem;padding:4px 12px;">Navigation</span>
+                <span class="al-action-chip al-filter" style="font-size:0.78rem;padding:4px 12px;">Filter</span>
+                <span class="al-action-chip al-view" style="font-size:0.78rem;padding:4px 12px;">View Log</span>
+            </div>
+
+            <div class="card-section mb-4">
+                <div class="d-flex justify-content-between align-items-center mb-3">
+                    <div class="section-title mb-0"><i class="bi bi-list-ul"></i> All Events</div>
+                    <div class="d-flex gap-2">
+                        <select id="alTypeFilter" class="form-select form-select-sm" style="width:160px;" onchange="renderActivityLog()">
+                            <option value="">All Actions</option>
+                            <option value="Login">Login</option>
+                            <option value="Logout">Logout</option>
+                            <option value="Re-push">Re-push</option>
+                            <option value="Export">Export</option>
+                            <option value="Navigate">Navigate</option>
+                            <option value="Filter">Filter</option>
+                            <option value="View Log">View Log</option>
+                        </select>
+                        <select id="alUserFilter" class="form-select form-select-sm" style="width:130px;" onchange="renderActivityLog()">
+                            <option value="">All Users</option>
+                            <option value="admin">admin</option>
+                            <option value="viewer">viewer</option>
+                        </select>
+                    </div>
+                </div>
+
+                <table class="table table-hover" style="width:100%">
+                    <thead>
+                        <tr>
+                            <th style="width:170px;">Timestamp</th>
+                            <th style="width:110px;">User</th>
+                            <th style="width:140px;">Action</th>
+                            <th>Details</th>
+                            <th style="width:160px;">Page</th>
+                        </tr>
+                    </thead>
+                    <tbody id="activityLogBody">
+                        <tr><td colspan="5" class="text-center text-muted py-4">No activity recorded yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+            <!-- Re-push History -->
+            <div class="card-section mb-4">
+                <div class="section-title"><i class="bi bi-arrow-repeat"></i> Re-push History</div>
+                <table class="table table-sm table-hover">
+                    <thead>
+                        <tr>
+                            <th>Timestamp</th>
+                            <th>Record ID</th>
+                            <th>Record Name</th>
+                            <th>Page</th>
+                            <th>Triggered By</th>
+                            <th>Outcome</th>
+                        </tr>
+                    </thead>
+                    <tbody id="repushHistoryBody">
+                        <tr><td colspan="6" class="text-center text-muted py-3">No re-push actions yet.</td></tr>
+                    </tbody>
+                </table>
+            </div>
+
+        </div><!-- /page-activity-log -->
+
+        </div><!-- /content-area -->
+    </div><!-- /main-wrapper -->
+
+    <!-- ── Toast Container ── -->
+    <div id="toastContainer"></div>
+
+    <!-- ── Session Timeout Warning Modal ── -->
+    <div class="modal fade session-modal" id="sessionWarningModal" tabindex="-1" data-bs-backdrop="static">
+        <div class="modal-dialog modal-sm modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <h6 class="modal-title"><i class="bi bi-clock-history me-2"></i>Session Expiring</h6>
+                </div>
+                <div class="modal-body text-center py-4">
+                    <div class="countdown-ring">
+                        <span id="sessionCountdown">120</span>
+                    </div>
+                    <p style="font-size:0.88rem;color:#444;margin:0;">You'll be logged out in <strong id="sessionCountdown2">120</strong> seconds due to inactivity.</p>
+                </div>
+                <div class="modal-footer justify-content-center border-0 pt-0">
+                    <button class="btn btn-sm" style="background:#183883;color:#fff;border-radius:8px;padding:8px 24px;font-weight:600;"
+                        onclick="stayLoggedIn()">
+                        <i class="bi bi-shield-check me-1"></i> Stay Logged In
+                    </button>
+                    <button class="btn btn-sm btn-outline-danger" onclick="doLogout()" style="border-radius:8px;">
+                        Logout Now
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- ── Log Viewer Modal ── -->
+    <div class="modal fade log-modal" id="logViewerModal" tabindex="-1">
+        <div class="modal-dialog modal-lg modal-dialog-centered">
+            <div class="modal-content">
+                <div class="modal-header">
+                    <div>
+                        <div class="modal-title">
+                            <i class="bi bi-terminal"></i>
+                            <span id="logModalTitle">Customer Push Log</span>
+                            <span id="logModalStatus" class="ms-2"></span>
+                        </div>
+                        <div class="cust-meta" id="logModalMeta"></div>
+                    </div>
+                    <button type="button" class="btn-close" data-bs-dismiss="modal"></button>
+                </div>
+                <div class="modal-body" style="padding:16px 20px 20px;">
+                    <ul class="nav log-tabs mb-0" id="logTabs">
+                        <li class="nav-item">
+                            <button class="nav-link active" data-tab="request">
+                                <i class="bi bi-upload me-1"></i>Request
+                                <span class="tab-badge" style="background:#4f46e5;"></span>
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-tab="response">
+                                <i class="bi bi-download me-1"></i>Response
+                                <span id="respTabBadge" class="tab-badge"></span>
+                            </button>
+                        </li>
+                        <li class="nav-item">
+                            <button class="nav-link" data-tab="log">
+                                <i class="bi bi-journal-text me-1"></i>Event Log
+                                <span id="logTabBadge" class="tab-badge"></span>
+                            </button>
+                        </li>
+                    </ul>
+
+                    <div id="paneRequest" class="log-pane"></div>
+                    <div id="paneResponse" class="log-pane" style="display:none;"></div>
+                    <div id="paneLog"      class="log-pane" style="display:none;"></div>
+                </div>
+                <div class="modal-footer" style="border-top:1px solid #e9ecef;padding:10px 20px;">
+                    <div id="logFooterMeta" style="font-size:0.75rem;color:#718096;flex:1;text-align:left;"></div>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" onclick="copyLogPane()">
+                        <i class="bi bi-clipboard me-1"></i>Copy
+                    </button>
+                    <button type="button" class="btn btn-sm btn-outline-secondary" data-bs-dismiss="modal">Close</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script src="https://code.jquery.com/jquery-3.7.0.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/bootstrap@5.3.0/dist/js/bootstrap.bundle.min.js"></script>
+    <script src="https://cdn.jsdelivr.net/npm/apexcharts"></script>
+    <script src="https://cdn.datatables.net/2.0.8/js/dataTables.min.js"></script>
+
+    <script>
+        // ══════════════════════════════════════════
+        //  1. MULTI-USER AUTH + ROLES
+        // ══════════════════════════════════════════
+        const USERS = {
+            'admin':  { password: 'admin@123',  role: 'Admin',  canRepush: true  },
+            'viewer': { password: 'viewer@123', role: 'Viewer', canRepush: false }
+        };
+        let currentUser = null;
+        let currentRole = null;
+
+        function showDashboard(username) {
+            currentUser = username;
+            currentRole = USERS[username].role;
+            document.getElementById('loginScreen').style.display = 'none';
+            document.getElementById('welcomeUser').textContent = username;
+            const roleEl = document.getElementById('welcomeRole');
+            roleEl.textContent = currentRole;
+            roleEl.className = 'role-chip ' + (currentRole === 'Admin' ? 'admin' : 'viewer');
+            applyRoleUI();
+            updateBadges();
+            resetSessionTimer();
+            logActivity('Login', `Signed in as ${currentRole}`);
+            showToast(`Welcome back, ${username}! Signed in as ${currentRole}.`, 'success');
+        }
+
+        function doLogout() {
+            logActivity('Logout', 'User signed out');
+            clearTimeout(sessionTimer);
+            clearTimeout(sessionWarningTimer);
+            clearInterval(countdownInterval);
+            bootstrap.Modal.getInstance(document.getElementById('sessionWarningModal'))?.hide();
+            sessionStorage.removeItem('sf_auth');
+            sessionStorage.removeItem('sf_user');
+            currentUser = null;
+            currentRole = null;
+            document.getElementById('loginScreen').style.display = 'flex';
+            document.getElementById('loginUser').value = '';
+            document.getElementById('loginPass').value = '';
+        }
+
+        // Restore session
+        const savedUser = sessionStorage.getItem('sf_user');
+        if (savedUser && USERS[savedUser]) {
+            showDashboard(savedUser);
+        }
+
+        document.getElementById('loginForm').addEventListener('submit', function(e) {
+            e.preventDefault();
+            const user = document.getElementById('loginUser').value.trim();
+            const pass = document.getElementById('loginPass').value;
+            const errBox = document.getElementById('loginError');
+            const u = USERS[user];
+            if (u && pass === u.password) {
+                errBox.style.display = 'none';
+                sessionStorage.setItem('sf_auth', '1');
+                sessionStorage.setItem('sf_user', user);
+                showDashboard(user);
+            } else {
+                document.getElementById('loginErrorMsg').textContent = !USERS[user]
+                    ? 'Username not recognised.' : 'Incorrect password.';
+                errBox.style.display = 'block';
+                document.getElementById('loginPass').value = '';
+            }
+        });
+
+        document.getElementById('togglePass').addEventListener('click', function() {
+            const inp = document.getElementById('loginPass');
+            const isHidden = inp.type === 'password';
+            inp.type = isHidden ? 'text' : 'password';
+            this.className = isHidden ? 'bi bi-eye' : 'bi bi-eye-slash';
+        });
+
+        // ══════════════════════════════════════════
+        //  2. ROLE-BASED UI
+        // ══════════════════════════════════════════
+        function applyRoleUI() {
+            const canRepush = USERS[currentUser]?.canRepush;
+            document.querySelectorAll('.repush-btn').forEach(el => el.style.display = canRepush ? '' : 'none');
+            document.querySelectorAll('button[onclick*="repushAll"]').forEach(el => el.style.display = canRepush ? '' : 'none');
+            if (!canRepush) showToast('Signed in as Viewer — re-push actions are disabled.', 'info', 6000);
+        }
+
+        // ══════════════════════════════════════════
+        //  3. TOAST NOTIFICATIONS
+        // ══════════════════════════════════════════
+        function showToast(message, type = 'success', duration = 4000) {
+            const id = 'toast-' + Date.now();
+            const icons   = { success:'bi-check-circle-fill', error:'bi-x-circle-fill', warning:'bi-exclamation-triangle-fill', info:'bi-info-circle-fill' };
+            const colors  = { success:'#1db97a', error:'#E62D38', warning:'#f7b731', info:'#183883' };
+            document.getElementById('toastContainer').insertAdjacentHTML('beforeend',
+                `<div id="${id}" class="tvs-toast" style="border-left-color:${colors[type]};">
+                    <i class="bi ${icons[type]}" style="color:${colors[type]};font-size:1.1rem;flex-shrink:0;"></i>
+                    <span style="flex:1;font-size:0.84rem;color:#1a202c;">${message}</span>
+                    <button onclick="document.getElementById('${id}').remove()" style="background:none;border:none;color:#aaa;padding:0;cursor:pointer;font-size:1.1rem;line-height:1;">&times;</button>
+                </div>`
+            );
+            setTimeout(() => document.getElementById(id)?.remove(), duration);
+        }
+
+        // ══════════════════════════════════════════
+        //  4. NOTIFICATION BADGES
+        // ══════════════════════════════════════════
+        const BADGE_COUNTS = {
+            'page-customer-creation': 15,
+            'page-order-tracking':    28
+        };
+        const BADGE_IDS = {
+            'page-customer-creation': 'badge-customer',
+            'page-order-tracking':    'badge-tracking'
+        };
+
+        function updateBadges() {
+            Object.entries(BADGE_COUNTS).forEach(([page, count]) => {
+                const el = document.getElementById(BADGE_IDS[page]);
+                if (!el) return;
+                el.textContent = count > 0 ? count : '';
+                el.style.display = count > 0 ? 'inline-flex' : 'none';
+            });
+        }
+
+        function decrementBadge(pageId) {
+            if (BADGE_COUNTS[pageId] !== undefined && BADGE_COUNTS[pageId] > 0) {
+                BADGE_COUNTS[pageId]--;
+                updateBadges();
+            }
+        }
+
+        // ══════════════════════════════════════════
+        //  5. SESSION TIMEOUT
+        // ══════════════════════════════════════════
+        let sessionTimer, sessionWarningTimer, countdownInterval;
+        const SESSION_TIMEOUT_MS = 15 * 60 * 1000;
+        const SESSION_WARN_MS    = 13 * 60 * 1000;
+
+        function resetSessionTimer() {
+            clearTimeout(sessionTimer);
+            clearTimeout(sessionWarningTimer);
+            sessionWarningTimer = setTimeout(showSessionWarning, SESSION_WARN_MS);
+            sessionTimer = setTimeout(() => {
+                bootstrap.Modal.getInstance(document.getElementById('sessionWarningModal'))?.hide();
+                logActivity('Session Timeout', 'Auto-logged out after 15 min inactivity');
+                showToast('Session expired — you have been logged out.', 'warning', 6000);
+                setTimeout(doLogout, 500);
+            }, SESSION_TIMEOUT_MS);
+        }
+
+        function showSessionWarning() {
+            if (!currentUser) return;
+            new bootstrap.Modal(document.getElementById('sessionWarningModal')).show();
+            let remaining = 120;
+            clearInterval(countdownInterval);
+            document.getElementById('sessionCountdown').textContent = remaining;
+            document.getElementById('sessionCountdown2').textContent = remaining;
+            countdownInterval = setInterval(() => {
+                remaining--;
+                document.getElementById('sessionCountdown').textContent = remaining;
+                document.getElementById('sessionCountdown2').textContent = remaining;
+                if (remaining <= 0) clearInterval(countdownInterval);
+            }, 1000);
+        }
+
+        function stayLoggedIn() {
+            bootstrap.Modal.getInstance(document.getElementById('sessionWarningModal')).hide();
+            clearInterval(countdownInterval);
+            resetSessionTimer();
+            logActivity('Stay Logged In', 'User extended session from timeout warning');
+            showToast('Session extended successfully.', 'success');
+        }
+
+        ['click','keydown','mousemove','touchstart'].forEach(ev =>
+            document.addEventListener(ev, () => { if (currentUser) resetSessionTimer(); }, { passive: true })
+        );
+
+        // ══════════════════════════════════════════
+        //  6. ACTIVITY LOG
+        // ══════════════════════════════════════════
+        const activityLog = [];
+
+        function logActivity(action, details = '') {
+            const activePage = document.querySelector('.sidebar-nav a.active')?.textContent.trim() || '—';
+            activityLog.unshift({
+                ts: new Date().toLocaleString('en-IN', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' }),
+                user: currentUser || 'system',
+                role: currentRole || '—',
+                action, details,
+                page: activePage
+            });
+            if (activityLog.length > 300) activityLog.pop();
+            if (document.getElementById('page-activity-log')?.style.display !== 'none') renderActivityLog();
+        }
+
+        function getActionChipClass(action) {
+            if (action.includes('Login'))   return 'al-login';
+            if (action.includes('Logout') || action.includes('Timeout')) return 'al-logout';
+            if (action.includes('Re-push')) return 'al-repush';
+            if (action.includes('Export'))  return 'al-export';
+            if (action.includes('Navigate')) return 'al-nav';
+            if (action.includes('Filter'))  return 'al-filter';
+            if (action.includes('View'))    return 'al-view';
+            return 'al-default';
+        }
+
+        function renderActivityLog() {
+            const tbody = document.getElementById('activityLogBody');
+            if (!tbody) return;
+            const typeF = document.getElementById('alTypeFilter')?.value || '';
+            const userF = document.getElementById('alUserFilter')?.value || '';
+            const filtered = activityLog.filter(e =>
+                (!typeF || e.action.includes(typeF)) &&
+                (!userF || e.user === userF)
+            );
+            if (filtered.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="5" class="text-center text-muted py-4">No activity recorded yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = filtered.map(e => `
+                <tr>
+                    <td style="font-size:0.78rem;color:#888;white-space:nowrap;">${e.ts}</td>
+                    <td>
+                        <span class="badge" style="background:${e.role==='Admin'?'#183883':'#4a6fa5'};color:#fff;font-size:0.7rem;padding:3px 7px;">${e.role}</span>
+                        <span style="font-size:0.82rem;margin-left:4px;">${e.user}</span>
+                    </td>
+                    <td><span class="al-action-chip ${getActionChipClass(e.action)}">${e.action}</span></td>
+                    <td style="font-size:0.82rem;color:#444;">${e.details}</td>
+                    <td style="font-size:0.78rem;color:#888;">${e.page}</td>
+                </tr>`).join('');
+        }
+
+        function clearActivityLog() {
+            activityLog.length = 0;
+            renderActivityLog();
+            showToast('Activity log cleared.', 'info');
+        }
+
+        function exportActivityLog() {
+            const headers = ['"Timestamp"','"User"','"Role"','"Action"','"Details"','"Page"'];
+            const lines   = [headers.join(','), ...activityLog.map(e =>
+                [e.ts, e.user, e.role, e.action, e.details, e.page]
+                    .map(v => '"' + String(v).replace(/"/g,'""') + '"').join(','))];
+            const blob = new Blob([lines.join('\n')], { type:'text/csv' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = 'tvs_activity_log.csv';
+            a.click();
+            showToast(`Activity log exported (${lines.length - 1} events).`, 'success');
+        }
+
+        // ══════════════════════════════════════════
+        //  7. RE-PUSH HISTORY
+        // ══════════════════════════════════════════
+        const repushHistory = [];
+
+        function addRepushHistory(recordId, recordName, pageId, outcome) {
+            repushHistory.unshift({
+                ts:          new Date().toLocaleString('en-IN', { day:'numeric', month:'short', year:'numeric', hour:'2-digit', minute:'2-digit', second:'2-digit' }),
+                recordId, recordName,
+                page:        pageId === 'page-customer-creation' ? 'Customer Creation' : pageId === 'page-order-tracking' ? 'Order Tracking' : pageId,
+                triggeredBy: currentUser,
+                outcome
+            });
+            renderRepushHistory();
+        }
+
+        function renderRepushHistory() {
+            const tbody = document.getElementById('repushHistoryBody');
+            if (!tbody) return;
+            if (repushHistory.length === 0) {
+                tbody.innerHTML = '<tr><td colspan="6" class="text-center text-muted py-3">No re-push actions yet.</td></tr>';
+                return;
+            }
+            tbody.innerHTML = repushHistory.map(h => `
+                <tr>
+                    <td style="font-size:0.78rem;color:#888;white-space:nowrap;">${h.ts}</td>
+                    <td><code>${h.recordId}</code></td>
+                    <td style="font-size:0.82rem;">${h.recordName}</td>
+                    <td style="font-size:0.8rem;">${h.page}</td>
+                    <td style="font-size:0.82rem;">${h.triggeredBy}</td>
+                    <td><span class="badge" style="background:${h.outcome==='success'?'#d1fae5':'#fde8e8'};color:${h.outcome==='success'?'#059669':'#E62D38'};font-size:0.72rem;">${h.outcome === 'success' ? 'Pushed' : 'Failed'}</span></td>
+                </tr>`).join('');
+        }
+
+        // ══════════════════════════════════════════
+        //  8. CSV EXPORT
+        // ══════════════════════════════════════════
+        function exportCSV(tableId, filename) {
+            if (!$.fn.DataTable.isDataTable('#' + tableId)) {
+                showToast('Table not ready for export.', 'error'); return;
+            }
+            const api   = $('#' + tableId).DataTable();
+            const nodes = api.rows({ search: 'applied' }).nodes();
+            const heads = Array.from(document.querySelectorAll('#' + tableId + ' thead th')).map(th => th.textContent.trim());
+            heads.pop(); // remove Actions column
+            const lines = [heads.map(h => '"' + h + '"').join(',')];
+            Array.from(nodes).forEach(tr => {
+                const cells = Array.from(tr.querySelectorAll('td'));
+                cells.pop();
+                lines.push(cells.map(td => '"' + td.innerText.replace(/"/g,'""').trim() + '"').join(','));
+            });
+            const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
+            const a = document.createElement('a');
+            a.href = URL.createObjectURL(blob);
+            a.download = filename;
+            a.click();
+            logActivity('Export CSV', `Exported ${lines.length - 1} records → ${filename}`);
+            showToast(`Exported ${lines.length - 1} records as ${filename}`, 'success');
+        }
+
+        // ══════════════════════════════════════════
+        //  PAGE NAVIGATION (with filter persistence + logging)
+        // ══════════════════════════════════════════
+        let custTableInit  = false;
+        let trackTableInit = false;
+
+        function showPage(pageId) {
+            document.querySelectorAll('.page-section').forEach(p => p.style.display = 'none');
+            if (!pageId) return;
+            document.getElementById(pageId).style.display = '';
+            if (pageId === 'page-customer-creation' && !custTableInit) {
+                initCustomerPage(); custTableInit = true;
+            }
+            if (pageId === 'page-order-tracking' && !trackTableInit) {
+                initOrderTrackingPage(); trackTableInit = true;
+            }
+            if (pageId === 'page-activity-log') {
+                renderActivityLog();
+                renderRepushHistory();
+            }
+            // Restore persisted filters
+            restoreFilters(pageId);
+        }
+
+        document.querySelectorAll('.sidebar-nav a').forEach(link => {
+            link.addEventListener('click', function(e) {
+                e.preventDefault();
+                const pageId = this.dataset.page;
+                document.querySelectorAll('.sidebar-nav a').forEach(l => l.classList.remove('active'));
+                this.classList.add('active');
+                showPage(pageId);
+                if (pageId) logActivity('Navigate', `Opened: ${this.textContent.trim().replace(/\d+$/, '').trim()}`);
+            });
+        });
+
+        // Donut Chart
+        new ApexCharts(document.querySelector("#donutChart"), {
+            series: [412, 389, 67, 379, 50],
+            chart: { type: 'donut', height: 260 },
+            labels: ['customers/create', 'orders/create', 'orders/cancelled', 'orders/fulfilled', 'abandoned_checkout'],
+            colors: ['#2ec4b6', '#4f46e5', '#f7b731', '#e63946', '#764ba2'],
+            legend: { show: false },
+            plotOptions: {
+                pie: {
+                    donut: {
+                        size: '70%',
+                        labels: {
+                            show: true,
+                            name: { show: true, fontSize: '13px' },
+                            value: { show: true, fontSize: '18px', fontWeight: 700 },
+                            total: { show: true, label: 'Total Synced', fontSize: '12px', formatter: () => '1,297' }
+                        }
+                    }
+                }
+            },
+            dataLabels: { enabled: false },
+            stroke: { width: 2 }
+        }).render();
+
+        // 7-Day Trend Chart
+        new ApexCharts(document.querySelector("#trendChart"), {
+            series: [
+                { name: 'Success', data: [145, 162, 178, 155, 190, 161, 156] },
+                { name: 'Failed',  data: [5, 3, 8, 2, 6, 4, 12] },
+                { name: 'Pending', data: [12, 8, 15, 22, 10, 18, 38] }
+            ],
+            chart: { type: 'bar', height: 340, stacked: true, toolbar: { show: false } },
+            colors: ['#2ec4b6', '#e63946', '#f7b731'],
+            plotOptions: { bar: { columnWidth: '50%', borderRadius: 4, borderRadiusApplication: 'end' } },
+            xaxis: { categories: ['21 May', '22 May', '23 May', '24 May', '25 May', '26 May', '27 May'] },
+            yaxis: { title: { text: 'Records' } },
+            legend: { position: 'top' },
+            dataLabels: { enabled: false },
+            grid: { borderColor: '#f0f0f0' }
+        }).render();
+
+        // Tracking Pie Chart
+        new ApexCharts(document.querySelector("#trackingPieChart"), {
+            series: [142, 98, 67, 23, 412],
+            chart: { type: 'pie', height: 250 },
+            labels: ['Fulfilled', 'Packed', 'In Transit', 'Out for Delivery', 'Delivered'],
+            colors: ['#4f46e5', '#d97706', '#2563eb', '#db2777', '#059669'],
+            legend: { position: 'bottom', fontSize: '11px' },
+            dataLabels: { enabled: true, style: { fontSize: '11px' } }
+        }).render();
+
+        // Refund Radial Bar
+        new ApexCharts(document.querySelector("#refundPieChart"), {
+            series: [45, 23, 8, 3],
+            chart: { type: 'radialBar', height: 280 },
+            labels: ['Confirmed', 'Awaited', 'Failed', 'Declined'],
+            colors: ['#2ec4b6', '#f7b731', '#e63946', '#6c757d'],
+            plotOptions: {
+                radialBar: {
+                    dataLabels: {
+                        name: { fontSize: '12px' },
+                        value: { fontSize: '14px', fontWeight: 700 },
+                        total: { show: true, label: 'Total', formatter: () => '79' }
+                    }
+                }
+            }
+        }).render();
+
+        // Abandoned Checkout Trend
+        new ApexCharts(document.querySelector("#abandonedChart"), {
+            series: [
+                { name: 'Captured',              data: [32, 28, 45, 38, 52, 41, 48] },
+                { name: 'Pushed to SF',           data: [24, 22, 38, 30, 44, 35, 36] },
+                { name: 'Recovered (Ordered)',    data: [5, 4, 7, 6, 9, 8, 7] }
+            ],
+            chart: { type: 'area', height: 250, toolbar: { show: false } },
+            colors: ['#764ba2', '#2ec4b6', '#4f46e5'],
+            stroke: { curve: 'smooth', width: 2 },
+            fill: { type: 'gradient', gradient: { opacityFrom: 0.3, opacityTo: 0.05 } },
+            xaxis: { categories: ['21 May', '22 May', '23 May', '24 May', '25 May', '26 May', '27 May'] },
+            dataLabels: { enabled: false },
+            legend: { position: 'top' }
+        }).render();
+
+        // DataTable
+        $('#failedTable').DataTable({
+            pageLength: 5,
+            lengthChange: false,
+            order: [[5, 'desc']],
+            language: { search: '', searchPlaceholder: 'Search records...' }
+        });
+
+        // ══════════════════════════════════════════
+        //  FILTER PERSISTENCE
+        // ══════════════════════════════════════════
+        function saveFilter(key, value) { sessionStorage.setItem('sf_filter_' + key, value); }
+        function loadFilter(key)        { return sessionStorage.getItem('sf_filter_' + key) || ''; }
+
+        function restoreFilters(pageId) {
+            if (pageId === 'page-customer-creation') {
+                const v = loadFilter('cust_status');
+                const el = document.getElementById('custStatusFilter');
+                if (el && v) { el.value = v; setTimeout(() => filterCustTable(true), 400); }
+            }
+            if (pageId === 'page-order-tracking') {
+                const vs = loadFilter('track_stage'), vst = loadFilter('track_status');
+                const es = document.getElementById('trackStageFilter'), est = document.getElementById('trackStatusFilter');
+                if (es && vs) es.value = vs;
+                if (est && vst) est.value = vst;
+                if (vs || vst) setTimeout(() => filterTrackTable(true), 400);
+            }
+        }
+
+        // ══════════════════════════════════════════
+        //  REPUSH (with toast + history + badge)
+        // ══════════════════════════════════════════
+        function getActivePage() {
+            const visible = document.querySelector('.page-section:not([style*="display: none"])');
+            return visible?.id || '';
+        }
+
+        function repushRow(btn, recordId) {
+            if (!USERS[currentUser]?.canRepush) {
+                showToast('Re-push is disabled for Viewer role.', 'error'); return;
+            }
+            const row = btn.closest('tr');
+            const recordName = row.dataset.name || recordId;
+            const pageId     = getActivePage();
+
+            btn.disabled = true;
+            btn.innerHTML = '<i class="bi bi-hourglass-split me-1"></i>Pushing...';
+            btn.style.background = '#a0aec0';
+
+            logActivity('Re-push', `Triggered for ${recordId} — ${recordName}`);
+
+            setTimeout(() => {
+                if (!row.isConnected) return;
+                const badge = row.querySelector('.badge[style*="fde8e8"]') || row.querySelector('.badge[style*="fff3cd"]');
+                if (badge) { badge.style.background = '#d1fae5'; badge.style.color = '#059669'; badge.textContent = 'Pushed'; }
+                row.dataset.status = 'success';
+                btn.outerHTML = '<button class="btn btn-sm btn-outline-secondary" disabled style="font-size:0.72rem;">Pushed</button>';
+                addRepushHistory(recordId, recordName, pageId, 'success');
+                decrementBadge(pageId);
+                logActivity('Re-push Success', `${recordId} pushed to Salesforce`);
+                showToast(`✓ ${recordId} pushed to Salesforce successfully`, 'success');
+            }, 1800);
+        }
+
+        function repushAllFailed() {
+            if (!USERS[currentUser]?.canRepush) { showToast('Re-push is disabled for Viewer role.', 'error'); return; }
+            const btns = [...document.querySelectorAll('#custTableBody tr[data-status="failed"] .repush-btn')].filter(b => !b.disabled);
+            if (!btns.length) { showToast('No failed records to re-push.', 'info'); return; }
+            btns.forEach(btn => repushRow(btn, btn.closest('tr').dataset.cid || ''));
+            showToast(`Re-pushing ${btns.length} failed customer records…`, 'warning', 3000);
+        }
+
+        function repushAllFailedTracking() {
+            if (!USERS[currentUser]?.canRepush) { showToast('Re-push is disabled for Viewer role.', 'error'); return; }
+            const btns = [...document.querySelectorAll('#trackTableBody tr[data-status="failed"] .repush-btn')].filter(b => !b.disabled);
+            if (!btns.length) { showToast('No failed tracking records to re-push.', 'info'); return; }
+            btns.forEach(btn => repushRow(btn, btn.closest('tr').dataset.oid || ''));
+            showToast(`Re-pushing ${btns.length} failed tracking records…`, 'warning', 3000);
+        }
+
+        function filterCustTable(silent = false) {
+            const val = document.getElementById('custStatusFilter').value;
+            saveFilter('cust_status', val);
+            if (!silent) logActivity('Filter', `Customer page: status="${val || 'All'}"`);
+            if (!$.fn.DataTable.isDataTable('#customerTable')) return;
+            $('#customerTable').DataTable().column(5).search(
+                val === 'success' ? 'Pushed' : val === 'failed' ? 'Failed' : val === 'pending' ? 'Pending' : ''
+            ).draw();
+        }
+
+        function filterTrackTable(silent = false) {
+            const stage  = document.getElementById('trackStageFilter').value;
+            const status = document.getElementById('trackStatusFilter').value;
+            saveFilter('track_stage', stage);
+            saveFilter('track_status', status);
+            if (!silent) logActivity('Filter', `Tracking page: stage="${stage || 'All'}" status="${status || 'All'}"`);
+            if (!$.fn.DataTable.isDataTable('#trackingTable')) return;
+            $('#trackingTable').DataTable().column(5).search(stage).column(6).search(status).draw();
+        }
+
+        // ── Customer Creation Page ──
+        function initCustomerPage() {
+            // Donut chart
+            new ApexCharts(document.querySelector("#custDonutChart"), {
+                series: [389, 15, 8],
+                chart: { type: 'donut', height: 200 },
+                labels: ['Pushed', 'Failed', 'Pending'],
+                colors: ['#2ec4b6', '#e63946', '#f7b731'],
+                legend: { position: 'bottom', fontSize: '11px' },
+                plotOptions: {
+                    pie: {
+                        donut: {
+                            size: '65%',
+                            labels: {
+                                show: true,
+                                total: { show: true, label: 'Total', fontSize: '11px', formatter: () => '412' }
+                            }
+                        }
+                    }
+                },
+                dataLabels: { enabled: false },
+                stroke: { width: 2 }
+            }).render();
+
+            // DataTable
+            $('#customerTable').DataTable({
+                pageLength: 10,
+                order: [[0, 'asc']],
+                columnDefs: [{ orderable: false, targets: [9] }],
+                language: { search: '', searchPlaceholder: 'Search customers...' }
+            });
+        }
+
+        // ── Order Tracking Page ──
+        function initOrderTrackingPage() {
+            new ApexCharts(document.querySelector("#trackDonutChart"), {
+                series: [696, 28, 18],
+                chart: { type: 'donut', height: 200 },
+                labels: ['Pushed', 'Failed', 'Pending'],
+                colors: ['#2ec4b6', '#e63946', '#f7b731'],
+                legend: { position: 'bottom', fontSize: '11px' },
+                plotOptions: {
+                    pie: { donut: { size: '65%', labels: { show: true, total: { show: true, label: 'Total', fontSize: '11px', formatter: () => '742' } } } }
+                },
+                dataLabels: { enabled: false },
+                stroke: { width: 2 }
+            }).render();
+
+            $('#trackingTable').DataTable({
+                pageLength: 10,
+                order: [[0, 'asc']],
+                columnDefs: [{ orderable: false, targets: [10] }],
+                language: { search: '', searchPlaceholder: 'Search orders...' }
+            });
+        }
+
+        function _unused() {
+            // placeholder — repushAllFailedTracking and filterTrackTable defined above
+        }
+
+        // Tracking LOG_DATA entries — merged into main LOG_DATA after it's defined
+        const TRACK_LOG_DATA = {
+            'ORD-4510': {
+                request: { topic: 'orders/tracking', order_id: 4510, awb: 'XB29384756', carrier: 'Xpressbees', timestamp: '2026-05-27T14:00:11.210Z', payload: { TVS_Order_ID__c: 'ORD-4510', AWB_Number__c: 'XB29384756', Carrier__c: 'Xpressbees', Tracking_Status__c: 'In Transit', push_status: 2, Last_Location__c: 'Mumbai Hub', ETA__c: '2026-05-28' } },
+                response: { status: 200, sf_id: '0011t00000TrKsLAAV', success: true, body: { id: '0011t00000TrKsLAAV', success: true, errors: [] } },
+                log: [ { t:'14:00:11.210', l:'INFO',  m:'Tracking update received — AWB=XB29384756 | status=In Transit' }, { t:'14:00:11.265', l:'INFO',  m:'Payload built for Salesforce push' }, { t:'14:00:11.604', l:'INFO',  m:'Salesforce responded HTTP 200 OK' }, { t:'14:00:11.605', l:'INFO',  m:'Order record updated in SF: 0011t00000TrKsLAAV' }, { t:'14:00:11.606', l:'INFO',  m:'DB push_status updated → 2 (In Transit)' } ]
+            },
+            'ORD-4498': {
+                request: { topic: 'orders/tracking', order_id: 4498, awb: 'XB29384701', carrier: 'Xpressbees', timestamp: '2026-05-27T13:45:08.550Z', payload: { TVS_Order_ID__c: 'ORD-4498', AWB_Number__c: 'XB29384701', Carrier__c: 'Xpressbees', Tracking_Status__c: 'Out for Delivery', push_status: 3, Last_Location__c: 'Delhi Delivery Hub', ETA__c: '2026-05-27' } },
+                response: { status: 503, success: false, body: { error: 'Service Unavailable', message: 'ETIMEDOUT: Connection timed out after 30000ms' } },
+                log: [ { t:'13:45:08.550', l:'INFO',  m:'Tracking update received — AWB=XB29384701 | status=Out for Delivery' }, { t:'13:45:08.610', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'13:46:08.612', l:'ERROR', m:'ETIMEDOUT — connection timed out after 30000ms' }, { t:'13:46:08.613', l:'INFO',  m:'Retry 1/5 scheduled in 5 min' }, { t:'13:51:09.100', l:'ERROR', m:'Retry 2/5 failed — ETIMEDOUT again' }, { t:'13:56:09.200', l:'INFO',  m:'Queued for retry 3/5 (pending)' } ]
+            },
+            'ORD-4485': {
+                request: { topic: 'orders/tracking', order_id: 4485, awb: 'XB29384699', carrier: 'Xpressbees', timestamp: '2026-05-27T13:30:44.001Z', payload: { TVS_Order_ID__c: 'ORD-4485', AWB_Number__c: 'XB29384699', Carrier__c: 'Xpressbees', Tracking_Status__c: 'Delivered', push_status: 4, Last_Location__c: 'Customer Doorstep', Delivered_At__c: '2026-05-27T13:25:00.000Z' } },
+                response: { status: 200, sf_id: '0011t00000UwXyZAAV', success: true, body: { id: '0011t00000UwXyZAAV', success: true, errors: [] } },
+                log: [ { t:'13:30:44.001', l:'INFO',  m:'Tracking update received — AWB=XB29384699 | status=Delivered' }, { t:'13:30:44.060', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'13:30:44.388', l:'INFO',  m:'Salesforce responded HTTP 200 OK' }, { t:'13:30:44.389', l:'INFO',  m:'Order marked Delivered in SF: 0011t00000UwXyZAAV' }, { t:'13:30:44.390', l:'INFO',  m:'DB push_status updated → 4 (Delivered)' } ]
+            },
+            'ORD-4480': {
+                request: { topic: 'orders/tracking', order_id: 4480, awb: 'XB29384612', carrier: 'Xpressbees', timestamp: '2026-05-27T13:45:19.772Z', payload: { TVS_Order_ID__c: 'ORD-4480', AWB_Number__c: 'XB29384612', Carrier__c: 'Xpressbees', Tracking_Status__c: 'Packed', push_status: 1, Last_Location__c: 'Bangalore Warehouse' } },
+                response: { status: 401, success: false, body: { errorCode: 'INVALID_SESSION_ID', message: 'Session expired or invalid — re-authenticate and retry' } },
+                log: [ { t:'13:45:19.772', l:'INFO',  m:'Tracking update received — AWB=XB29384612 | status=Packed' }, { t:'13:45:19.830', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'13:45:20.101', l:'ERROR', m:'Salesforce responded HTTP 401 Unauthorized' }, { t:'13:45:20.102', l:'ERROR', m:'INVALID_SESSION_ID: OAuth access token expired' }, { t:'13:45:20.103', l:'WARN',  m:'Token refresh attempted — refresh_token also invalid, manual re-auth required' }, { t:'13:45:20.104', l:'INFO',  m:'Retry 1/5 scheduled' }, { t:'14:25:20.900', l:'ERROR', m:'Retry 5/5 failed — moved to Dead Letter queue' } ]
+            },
+            'ORD-4470': {
+                request: { topic: 'orders/tracking', order_id: 4470, awb: 'XB29384588', carrier: 'Xpressbees', timestamp: '2026-05-27T12:50:33.112Z', payload: { TVS_Order_ID__c: 'ORD-4470', AWB_Number__c: 'XB29384588', Carrier__c: 'Xpressbees', Tracking_Status__c: 'Delivered', push_status: 4, Last_Location__c: 'Customer Doorstep', Delivered_At__c: '2026-05-27T12:45:00.000Z' } },
+                response: { status: 200, sf_id: '0011t00000VwAbCAAV', success: true, body: { id: '0011t00000VwAbCAAV', success: true, errors: [] } },
+                log: [ { t:'12:50:33.112', l:'INFO',  m:'Tracking update received — AWB=XB29384588 | status=Delivered' }, { t:'12:50:33.170', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'12:50:33.499', l:'INFO',  m:'Salesforce responded HTTP 200 OK' }, { t:'12:50:33.500', l:'INFO',  m:'Order marked Delivered in SF: 0011t00000VwAbCAAV' }, { t:'12:50:33.501', l:'INFO',  m:'DB push_status updated → 4 (Delivered)' } ]
+            },
+            'ORD-4312': {
+                request: { topic: 'orders/tracking', order_id: 4312, awb: 'XB29384502', carrier: 'Xpressbees', timestamp: '2026-05-27T13:30:07.884Z', payload: { TVS_Order_ID__c: 'ORD-4312', AWB_Number__c: 'XB29384502', Carrier__c: 'Xpressbees', Tracking_Status__c: 'Fulfilled', push_status: 0, Last_Location__c: 'Chennai Warehouse' } },
+                response: { status: 500, success: false, body: { error: 'Internal Server Error', message: 'ECONNREFUSED: Connection refused at 10.0.0.1:443' } },
+                log: [ { t:'13:30:07.884', l:'INFO',  m:'Tracking update received — AWB=XB29384502 | status=Fulfilled' }, { t:'13:30:07.940', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'13:30:08.005', l:'ERROR', m:'ECONNREFUSED — connection refused at SF endpoint 10.0.0.1:443' }, { t:'13:30:08.006', l:'WARN',  m:'Network connectivity issue suspected' }, { t:'13:30:08.007', l:'INFO',  m:'Retry 1/5 scheduled in 5 min' }, { t:'14:10:08.800', l:'ERROR', m:'Retry 5/5 failed — moved to Dead Letter queue' } ]
+            },
+            'ORD-4298': {
+                request: { topic: 'orders/tracking', order_id: 4298, awb: 'XB29384499', carrier: 'Xpressbees', timestamp: '2026-05-27T13:10:55.331Z', payload: { TVS_Order_ID__c: 'ORD-4298', AWB_Number__c: 'XB29384499', Carrier__c: 'Xpressbees', Tracking_Status__c: 'In Transit', push_status: 2, Last_Location__c: 'Hyderabad Hub', ETA__c: '2026-05-28' } },
+                response: { status: 200, sf_id: '0011t00000WxCdEAAV', success: true, body: { id: '0011t00000WxCdEAAV', success: true, errors: [] } },
+                log: [ { t:'13:10:55.331', l:'INFO',  m:'Tracking update received — AWB=XB29384499 | status=In Transit' }, { t:'13:10:55.388', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'13:10:55.712', l:'INFO',  m:'Salesforce responded HTTP 200 OK' }, { t:'13:10:55.713', l:'INFO',  m:'Order record updated in SF: 0011t00000WxCdEAAV' }, { t:'13:10:55.714', l:'INFO',  m:'DB push_status updated → 2 (In Transit)' } ]
+            },
+            'ORD-4290': {
+                request: { topic: 'orders/tracking', order_id: 4290, awb: 'XB29384477', carrier: 'Xpressbees', timestamp: '2026-05-27T12:30:22.661Z', payload: { TVS_Order_ID__c: 'ORD-4290', AWB_Number__c: 'XB29384477', Carrier__c: 'Xpressbees', Tracking_Status__c: 'In Transit', push_status: 2, Last_Location__c: 'Pune Hub' } },
+                response: { status: 429, success: false, body: { errorCode: 'REQUEST_LIMIT_EXCEEDED', message: 'TotalRequests Limit exceeded — retry after 60s', retryAfter: 60 } },
+                log: [ { t:'12:30:22.661', l:'INFO',  m:'Tracking update received — AWB=XB29384477 | status=In Transit' }, { t:'12:30:22.715', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'12:30:23.001', l:'WARN',  m:'Salesforce responded HTTP 429 Too Many Requests' }, { t:'12:30:23.002', l:'WARN',  m:'REQUEST_LIMIT_EXCEEDED — Retry-After: 60s' }, { t:'12:30:23.003', l:'INFO',  m:'Retry 1/5 queued — waiting for API rate limit reset' } ]
+            },
+            'ORD-4275': {
+                request: { topic: 'orders/tracking', order_id: 4275, awb: 'XB29384451', carrier: 'Xpressbees', timestamp: '2026-05-27T11:55:09.004Z', payload: { TVS_Order_ID__c: 'ORD-4275', AWB_Number__c: 'XB29384451', Carrier__c: 'Xpressbees', Tracking_Status__c: 'Delivered', push_status: 4, Last_Location__c: 'Customer Doorstep', Delivered_At__c: '2026-05-27T11:50:00.000Z' } },
+                response: { status: 200, sf_id: '0011t00000XyFgHAAV', success: true, body: { id: '0011t00000XyFgHAAV', success: true, errors: [] } },
+                log: [ { t:'11:55:09.004', l:'INFO',  m:'Tracking update received — AWB=XB29384451 | status=Delivered' }, { t:'11:55:09.060', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'11:55:09.381', l:'INFO',  m:'Salesforce responded HTTP 200 OK' }, { t:'11:55:09.382', l:'INFO',  m:'Order marked Delivered in SF: 0011t00000XyFgHAAV' }, { t:'11:55:09.383', l:'INFO',  m:'DB push_status updated → 4 (Delivered)' } ]
+            },
+            'ORD-4260': {
+                request: { topic: 'orders/tracking', order_id: 4260, awb: 'XB29384430', carrier: 'Xpressbees', timestamp: '2026-05-27T11:20:44.228Z', payload: { TVS_Order_ID__c: 'ORD-4260', AWB_Number__c: 'XB29384430', Carrier__c: 'Xpressbees', Tracking_Status__c: 'Packed', push_status: 1, Last_Location__c: 'Kolkata Warehouse' } },
+                response: { status: 500, success: false, body: { error: 'Internal Server Error', message: 'SF API 500: unexpected error processing request — contact Salesforce support' } },
+                log: [ { t:'11:20:44.228', l:'INFO',  m:'Tracking update received — AWB=XB29384430 | status=Packed' }, { t:'11:20:44.284', l:'INFO',  m:'Payload built, dispatching to Salesforce' }, { t:'11:20:44.601', l:'ERROR', m:'Salesforce responded HTTP 500 Internal Server Error' }, { t:'11:20:44.602', l:'ERROR', m:'SF API 500: unexpected error processing request' }, { t:'11:20:44.603', l:'INFO',  m:'Retry 1/5 scheduled in 5 min' }, { t:'12:00:45.200', l:'ERROR', m:'Retry 5/5 failed — moved to Dead Letter queue' } ]
+            }
+        };
+
+        // ── Log Viewer ──
+        const LOG_DATA = {
+            'CUS-8001': {
+                request: { topic: 'customers/create', shopify_id: 6001, timestamp: '2026-05-27T09:10:12.341Z', payload: { FirstName: 'Rahul', LastName: 'Sharma', Email: 'rahul.sharma@gmail.com', MobilePhone: '9876543210', TVS_Shopify_Customer_ID__c: 'CUS-8001', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 200, sf_id: '0031t00000AbCdEAAZ', success: true, body: { id: '0031t00000AbCdEAAZ', success: true, errors: [] } },
+                log: [ { t: '09:10:12.341', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6001' }, { t: '09:10:12.395', l: 'INFO',  m: 'Payload built, dispatching to Salesforce REST API' }, { t: '09:10:12.721', l: 'INFO',  m: 'Salesforce responded HTTP 200 OK' }, { t: '09:10:12.722', l: 'INFO',  m: 'Customer created in SF: 0031t00000AbCdEAAZ' }, { t: '09:10:12.724', l: 'INFO',  m: 'DB status updated → success' } ]
+            },
+            'CUS-8002': {
+                request: { topic: 'customers/create', shopify_id: 6002, timestamp: '2026-05-27T09:15:04.112Z', payload: { FirstName: 'Priya', LastName: 'Verma', Email: 'priya.verma@yahoo.com', MobilePhone: null, TVS_Shopify_Customer_ID__c: 'CUS-8002', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 400, success: false, body: { errorCode: 'FIELD_INTEGRITY_EXCEPTION', message: 'Invalid phone number format: null', fields: ['MobilePhone'] } },
+                log: [ { t: '09:15:04.112', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6002' }, { t: '09:15:04.160', l: 'WARN',  m: 'MobilePhone is null — field will be sent as null to SF' }, { t: '09:15:04.489', l: 'ERROR', m: 'Salesforce responded HTTP 400 Bad Request' }, { t: '09:15:04.490', l: 'ERROR', m: 'FIELD_INTEGRITY_EXCEPTION: Invalid phone number format: null' }, { t: '09:15:04.491', l: 'INFO',  m: 'Retry scheduled (1/5) in 5 min' }, { t: '09:35:04.200', l: 'ERROR', m: 'Retry 2/5 failed — same error' }, { t: '09:55:04.300', l: 'ERROR', m: 'Retry 3/5 failed — same error' }, { t: '10:15:04.400', l: 'ERROR', m: 'Retry 4/5 failed — same error' }, { t: '10:35:04.510', l: 'ERROR', m: 'Retry 5/5 failed — moved to Dead Letter queue' } ]
+            },
+            'CUS-8003': {
+                request: { topic: 'customers/create', shopify_id: 6003, timestamp: '2026-05-27T09:22:38.009Z', payload: { FirstName: 'Amit', LastName: 'Patel', Email: 'amit.patel@gmail.com', MobilePhone: '9123456780', TVS_Shopify_Customer_ID__c: 'CUS-8003', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 200, sf_id: '0031t00000XyZpQAAZ', success: true, body: { id: '0031t00000XyZpQAAZ', success: true, errors: [] } },
+                log: [ { t: '09:22:38.009', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6003' }, { t: '09:22:38.071', l: 'INFO',  m: 'Payload built, dispatching to Salesforce REST API' }, { t: '09:22:38.452', l: 'INFO',  m: 'Salesforce responded HTTP 200 OK' }, { t: '09:22:38.453', l: 'INFO',  m: 'Customer created in SF: 0031t00000XyZpQAAZ' }, { t: '09:22:38.455', l: 'INFO',  m: 'DB status updated → success' } ]
+            },
+            'CUS-8004': {
+                request: { topic: 'customers/create', shopify_id: 6004, timestamp: '2026-05-27T09:30:11.782Z', payload: { FirstName: 'Sneha', LastName: 'Iyer', Email: 'sneha.iyer@outlook.com', MobilePhone: '9988776655', TVS_Shopify_Customer_ID__c: 'CUS-8004', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 503, success: false, body: { error: 'Service Unavailable', message: 'ETIMEDOUT: Connection timed out after 30000ms' } },
+                log: [ { t: '09:30:11.782', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6004' }, { t: '09:30:11.840', l: 'INFO',  m: 'Payload built, dispatching to Salesforce REST API' }, { t: '09:31:11.843', l: 'ERROR', m: 'ETIMEDOUT — request exceeded 30000ms timeout' }, { t: '09:31:11.844', l: 'INFO',  m: 'Retry scheduled (1/5) in 5 min' }, { t: '09:36:12.100', l: 'ERROR', m: 'Retry 2/5 failed — ETIMEDOUT again' }, { t: '09:41:12.200', l: 'INFO',  m: 'Currently queued for retry 3/5 (pending)' } ]
+            },
+            'CUS-8005': {
+                request: { topic: 'customers/create', shopify_id: 6005, timestamp: '2026-05-27T09:45:22.661Z', payload: { FirstName: 'Karan', LastName: 'Mehta', Email: 'karan.mehta@gmail.com', MobilePhone: '9012345678', TVS_Shopify_Customer_ID__c: 'CUS-8005', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 400, success: false, body: { errorCode: 'DUPLICATE_VALUE', message: 'duplicate value found: Phone duplicates value on record with id: 0031t00000MnOpQ', fields: ['Phone'] } },
+                log: [ { t: '09:45:22.661', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6005' }, { t: '09:45:22.710', l: 'INFO',  m: 'Payload built, dispatching to Salesforce REST API' }, { t: '09:45:23.018', l: 'ERROR', m: 'Salesforce responded HTTP 400 Bad Request' }, { t: '09:45:23.019', l: 'ERROR', m: 'DUPLICATE_VALUE: Phone 9012345678 already exists on Contact 0031t00000MnOpQ' }, { t: '09:45:23.020', l: 'INFO',  m: 'Retry scheduled (1/5) — duplicate may resolve if parent record is updated' }, { t: '11:05:23.900', l: 'ERROR', m: 'Retry 5/5 failed — moved to Dead Letter queue' } ]
+            },
+            'CUS-8006': {
+                request: { topic: 'customers/create', shopify_id: 6006, timestamp: '2026-05-27T10:02:55.003Z', payload: { FirstName: 'Divya', LastName: 'Singh', Email: 'divya.singh@rediffmail.com', MobilePhone: '9876001234', TVS_Shopify_Customer_ID__c: 'CUS-8006', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 200, sf_id: '0031t00000LkMnNAAZ', success: true, body: { id: '0031t00000LkMnNAAZ', success: true, errors: [] } },
+                log: [ { t: '10:02:55.003', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6006' }, { t: '10:02:55.062', l: 'INFO',  m: 'Payload built, dispatching to Salesforce REST API' }, { t: '10:02:55.398', l: 'INFO',  m: 'Salesforce responded HTTP 200 OK' }, { t: '10:02:55.399', l: 'INFO',  m: 'Customer created in SF: 0031t00000LkMnNAAZ' }, { t: '10:02:55.401', l: 'INFO',  m: 'DB status updated → success' } ]
+            },
+            'CUS-8007': {
+                request: { topic: 'customers/create', shopify_id: 6007, timestamp: '2026-05-27T10:18:07.445Z', payload: { FirstName: 'Vikram', LastName: 'Joshi', Email: 'vikram.j@gmail.com', MobilePhone: '9654321098', TVS_Shopify_Customer_ID__c: 'CUS-8007', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 401, success: false, body: { errorCode: 'INVALID_SESSION_ID', message: 'Session expired or invalid — re-authenticate and retry' } },
+                log: [ { t: '10:18:07.445', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6007' }, { t: '10:18:07.501', l: 'INFO',  m: 'Payload built, dispatching to Salesforce REST API' }, { t: '10:18:07.812', l: 'ERROR', m: 'Salesforce responded HTTP 401 Unauthorized' }, { t: '10:18:07.813', l: 'ERROR', m: 'INVALID_SESSION_ID: OAuth access token has expired' }, { t: '10:18:07.814', l: 'WARN',  m: 'Token refresh attempted — refresh_token also invalid' }, { t: '10:18:07.815', l: 'INFO',  m: 'Retry scheduled (1/5)' }, { t: '11:58:08.100', l: 'ERROR', m: 'Retry 5/5 failed — moved to Dead Letter queue' } ]
+            },
+            'CUS-8008': {
+                request: { topic: 'customers/create', shopify_id: 6008, timestamp: '2026-05-27T10:35:44.229Z', payload: { FirstName: 'Ananya', LastName: 'Rao', Email: 'ananya.rao@gmail.com', MobilePhone: '9845671230', TVS_Shopify_Customer_ID__c: 'CUS-8008', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 429, success: false, body: { errorCode: 'REQUEST_LIMIT_EXCEEDED', message: 'TotalRequests Limit exceeded — retry after 60s', retryAfter: 60 } },
+                log: [ { t: '10:35:44.229', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6008' }, { t: '10:35:44.280', l: 'INFO',  m: 'Payload built, dispatching to Salesforce REST API' }, { t: '10:35:44.590', l: 'WARN',  m: 'Salesforce responded HTTP 429 Too Many Requests' }, { t: '10:35:44.591', l: 'WARN',  m: 'REQUEST_LIMIT_EXCEEDED — Retry-After: 60s' }, { t: '10:35:44.592', l: 'INFO',  m: 'Retry 1/5 queued — waiting for rate limit window' } ]
+            },
+            'CUS-8009': {
+                request: { topic: 'customers/create', shopify_id: 6009, timestamp: '2026-05-27T11:00:30.771Z', payload: { FirstName: 'Rohit', LastName: 'Gupta', Email: 'rohit.gupta@hotmail.com', MobilePhone: '9700123456', TVS_Shopify_Customer_ID__c: 'CUS-8009', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 200, sf_id: '0031t00000RsTuVAAZ', success: true, body: { id: '0031t00000RsTuVAAZ', success: true, errors: [] } },
+                log: [ { t: '11:00:30.771', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6009' }, { t: '11:00:30.831', l: 'INFO',  m: 'Payload built, dispatching to Salesforce REST API' }, { t: '11:00:31.155', l: 'INFO',  m: 'Salesforce responded HTTP 200 OK' }, { t: '11:00:31.156', l: 'INFO',  m: 'Customer created in SF: 0031t00000RsTuVAAZ' }, { t: '11:00:31.158', l: 'INFO',  m: 'DB status updated → success' } ]
+            },
+            'CUS-8010': {
+                request: { topic: 'customers/create', shopify_id: 6010, timestamp: '2026-05-27T11:20:18.004Z', payload: { FirstName: 'Meera', LastName: 'Nair', Email: 'meera.nair@gmail.com', MobilePhone: null, TVS_Shopify_Customer_ID__c: 'CUS-8010', LeadSource: 'TVS Ecom', TVS_Customer_Type__c: 'Retail' } },
+                response: { status: 400, success: false, body: { errorCode: 'FIELD_INTEGRITY_EXCEPTION', message: 'Invalid phone number format: null', fields: ['MobilePhone'] } },
+                log: [ { t: '11:20:18.004', l: 'INFO',  m: 'Webhook received — customers/create | shopify_id=6010' }, { t: '11:20:18.055', l: 'WARN',  m: 'MobilePhone is null — field will be sent as null to SF' }, { t: '11:20:18.381', l: 'ERROR', m: 'Salesforce responded HTTP 400 Bad Request' }, { t: '11:20:18.382', l: 'ERROR', m: 'FIELD_INTEGRITY_EXCEPTION: Invalid phone number format: null' }, { t: '11:20:18.383', l: 'INFO',  m: 'Retry scheduled (1/5)' }, { t: '13:00:18.900', l: 'ERROR', m: 'Retry 5/5 failed — moved to Dead Letter queue' } ]
+            }
+        };
+
+        function syntaxHighlight(obj) {
+            const json = JSON.stringify(obj, null, 2);
+            return json.replace(/("(\\u[\da-fA-F]{4}|\\[^u]|[^\\"])*"(\s*:)?|\b(true|false|null)\b|-?\d+(?:\.\d*)?(?:[eE][+-]?\d+)?)/g, (match) => {
+                let cls = 'json-num';
+                if (/^"/.test(match)) cls = /:$/.test(match) ? 'json-key' : 'json-str';
+                else if (/true|false/.test(match)) cls = 'json-bool';
+                else if (/null/.test(match)) cls = 'json-null';
+                return `<span class="${cls}">${match}</span>`;
+            });
+        }
+
+        function buildLogLines(entries) {
+            return entries.map(e => {
+                const cls = e.l === 'ERROR' ? 'log-error' : e.l === 'WARN' ? 'log-warn' : 'log-info';
+                return `<div><span class="log-time">[${e.t}]</span> <span class="${cls}">[${e.l}]</span> ${e.m}</div>`;
+            }).join('');
+        }
+
+        let activeLogPane = 'request';
+
+        function openLogViewer(btn) {
+            const row = btn.closest('tr');
+            const cid  = row.dataset.cid || row.dataset.oid;   // customer or order key
+            const name = row.dataset.name;
+            const status = row.dataset.sfstatus;
+            const ts = row.dataset.ts;
+            const data = LOG_DATA[cid] || TRACK_LOG_DATA[cid];
+
+            // Header
+            document.getElementById('logModalTitle').textContent = `${cid} — ${name}`;
+            const statusPillCls = status === 'success' ? 'ok' : status === 'failed' ? 'err' : 'warn';
+            const statusLabel = status === 'success' ? 'Pushed' : status === 'failed' ? 'Failed' : 'Pending';
+            document.getElementById('logModalStatus').innerHTML = `<span class="status-pill ${statusPillCls}">${statusLabel}</span>`;
+            const topic = data.request.topic || 'customers/create';
+            document.getElementById('logModalMeta').textContent = `Topic: ${topic}  ·  ${ts}`;
+
+            // Response tab badge
+            document.getElementById('respTabBadge').style.background = data.response.success ? '#2ec4b6' : '#e63946';
+            document.getElementById('logTabBadge').style.background = status === 'failed' ? '#e63946' : status === 'pending' ? '#f7b731' : '#2ec4b6';
+
+            // Panes
+            document.getElementById('paneRequest').innerHTML  = `<pre style="margin:0;color:#e2e8f0;">${syntaxHighlight(data.request)}</pre>`;
+            document.getElementById('paneResponse').innerHTML = `<pre style="margin:0;color:#e2e8f0;">${syntaxHighlight(data.response)}</pre>`;
+            document.getElementById('paneLog').innerHTML      = buildLogLines(data.log);
+
+            // Footer
+            document.getElementById('logFooterMeta').textContent = `Retries: ${row.dataset.retries}  ·  SF ID: ${data.response.sf_id || '—'}`;
+
+            // Reset tabs
+            showLogTab('request');
+
+            logActivity('View Log', `Opened log for ${cid} — ${name} (${statusLabel})`);
+            new bootstrap.Modal(document.getElementById('logViewerModal')).show();
+        }
+
+        function showLogTab(tab) {
+            activeLogPane = tab;
+            ['request','response','log'].forEach(t => {
+                document.getElementById('pane' + t.charAt(0).toUpperCase() + t.slice(1)).style.display = t === tab ? '' : 'none';
+            });
+            document.querySelectorAll('#logTabs .nav-link').forEach(btn => {
+                btn.classList.toggle('active', btn.dataset.tab === tab);
+            });
+        }
+
+        document.querySelectorAll('#logTabs .nav-link').forEach(btn => {
+            btn.addEventListener('click', () => showLogTab(btn.dataset.tab));
+        });
+
+        function copyLogPane() {
+            const paneId = 'pane' + activeLogPane.charAt(0).toUpperCase() + activeLogPane.slice(1);
+            const text = document.getElementById(paneId).innerText;
+            navigator.clipboard.writeText(text).then(() => {
+                const btn = event.target.closest('button');
+                btn.innerHTML = '<i class="bi bi-check me-1"></i>Copied!';
+                setTimeout(() => btn.innerHTML = '<i class="bi bi-clipboard me-1"></i>Copy', 1500);
+            });
+        }
+
+        // Auto-refresh timestamp
+        setInterval(() => {
+            document.getElementById('lastUpdated').textContent =
+                new Date().toLocaleString('en-IN', {
+                    day: 'numeric', month: 'short', year: 'numeric',
+                    hour: '2-digit', minute: '2-digit', second: '2-digit'
+                });
+        }, 30000);
+    </script>
+
+</body>
+</html>
